@@ -1,0 +1,969 @@
+import React, { useEffect, useState } from 'react';
+import {
+  addDoc,
+  arrayRemove,
+  arrayUnion,
+  collection,
+  deleteDoc,
+  doc,
+  increment,
+  onSnapshot,
+  updateDoc,
+} from 'firebase/firestore';
+import {
+  MapPin,
+  Users,
+  AlertTriangle,
+  Megaphone,
+  Plus,
+  CheckCircle2,
+  Calendar,
+} from 'lucide-react';
+import {
+  db,
+  formatFirestoreErrorMessage,
+  logFirestoreError,
+  OperationType,
+} from '../../lib/firebase';
+import {
+  formatDateFr,
+  normalizeAdminAnnouncement,
+  normalizeCollectiveWalk,
+  normalizeLostDogAlert,
+  normalizeParkCheckin,
+  normalizeWazeMapReport,
+  toMillis,
+  type UnknownRecord,
+} from '../../lib/normalizers';
+import {
+  AdminAnnouncement,
+  CollectiveWalk,
+  LostDogAlert,
+  ParkCheckin,
+  RENNES_PARKS,
+  RENNES_SECTORS,
+  UserPrivateProfile,
+  WazeMapReport,
+} from '../../types/dogdate';
+
+interface ParksLocalViewProps {
+  currentUid: string;
+  myProfile: UserPrivateProfile | null;
+}
+
+type LocalTab = 'checkins' | 'walks' | 'reports' | 'lost';
+
+export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
+  currentUid,
+  myProfile,
+}) => {
+  const [subTab, setSubTab] = useState<LocalTab>('checkins');
+  const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([]);
+  const [checkins, setCheckins] = useState<ParkCheckin[]>([]);
+  const [walks, setWalks] = useState<CollectiveWalk[]>([]);
+  const [reports, setReports] = useState<WazeMapReport[]>([]);
+  const [lostAlerts, setLostAlerts] = useState<LostDogAlert[]>([]);
+
+  // Formulaires
+  const [checkinPark, setCheckinPark] = useState<string>(RENNES_PARKS[0].name);
+  const [checkinNote, setCheckinNote] = useState('');
+
+  const [walkTitle, setWalkTitle] = useState('');
+  const [walkPark, setWalkPark] = useState<string>(RENNES_PARKS[1].name);
+  const [walkDate, setWalkDate] = useState('');
+  const [walkMax, setWalkMax] = useState(8);
+  const [walkDesc, setWalkDesc] = useState('');
+
+  const [repCategory, setRepCategory] = useState('Chenilles processionnaires');
+  const [repPlace, setRepPlace] = useState<string>(RENNES_PARKS[0].name);
+  const [repSeverity, setRepSeverity] = useState<'info' | 'attention' | 'danger'>('attention');
+  const [repDesc, setRepDesc] = useState('');
+
+  const [sosDog, setSosDog] = useState('');
+  const [sosBreed, setSosBreed] = useState('');
+  const [sosSector, setSosSector] = useState<string>(RENNES_SECTORS[0]);
+  const [sosPlace, setSosPlace] = useState('');
+  const [sosDesc, setSosDesc] = useState('');
+  const [sosContact, setSosContact] = useState('');
+
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsubAnn = onSnapshot(
+      collection(db, 'admin_announcements'),
+      (snap) => {
+        const list: AdminAnnouncement[] = [];
+        snap.forEach((d) => {
+          const item = normalizeAdminAnnouncement(d.id, d.data() as UnknownRecord);
+          if (item.active !== false) list.push(item);
+        });
+        list.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        setAnnouncements(list);
+      },
+      (err) => logFirestoreError(err, OperationType.LIST, 'admin_announcements')
+    );
+
+    const unsubCheckins = onSnapshot(
+      collection(db, 'park_checkins'),
+      (snap) => {
+        const list: ParkCheckin[] = [];
+        snap.forEach((d) => {
+          const item = normalizeParkCheckin(d.id, d.data() as UnknownRecord);
+          if (item.active !== false) list.push(item);
+        });
+        list.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        setCheckins(list);
+      },
+      (err) => logFirestoreError(err, OperationType.LIST, 'park_checkins')
+    );
+
+    const unsubWalks = onSnapshot(
+      collection(db, 'collective_walks'),
+      (snap) => {
+        const list: CollectiveWalk[] = [];
+        snap.forEach((d) =>
+          list.push(normalizeCollectiveWalk(d.id, d.data() as UnknownRecord))
+        );
+        list.sort((a, b) => toMillis(a.scheduledAt) - toMillis(b.scheduledAt));
+        setWalks(list);
+      },
+      (err) => logFirestoreError(err, OperationType.LIST, 'collective_walks')
+    );
+
+    const unsubReports = onSnapshot(
+      collection(db, 'waze_map_reports'),
+      (snap) => {
+        const list: WazeMapReport[] = [];
+        snap.forEach((d) => {
+          const item = normalizeWazeMapReport(d.id, d.data() as UnknownRecord);
+          if (item.status !== 'resolved') list.push(item);
+        });
+        list.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        setReports(list);
+      },
+      (err) => logFirestoreError(err, OperationType.LIST, 'waze_map_reports')
+    );
+
+    const unsubLost = onSnapshot(
+      collection(db, 'lost_dog_alerts'),
+      (snap) => {
+        const list: LostDogAlert[] = [];
+        snap.forEach((d) =>
+          list.push(normalizeLostDogAlert(d.id, d.data() as UnknownRecord))
+        );
+        list.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        setLostAlerts(list);
+      },
+      (err) => logFirestoreError(err, OperationType.LIST, 'lost_dog_alerts')
+    );
+
+    return () => {
+      unsubAnn();
+      unsubCheckins();
+      unsubWalks();
+      unsubReports();
+      unsubLost();
+    };
+  }, []);
+
+  const findSectorForPark = (parkName: string): string => {
+    const found = RENNES_PARKS.find((p) => p.name === parkName);
+    return found ? found.sector : myProfile?.sector || 'Centre / Thabor';
+  };
+
+  const handleCheckin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await addDoc(collection(db, 'park_checkins'), {
+        uid: currentUid,
+        displayName: myProfile?.displayName || 'Membre DogDate',
+        dogName: myProfile?.dogs?.[0]?.name || 'En balade',
+        parkName: checkinPark,
+        sector: findSectorForPark(checkinPark),
+        note: checkinNote.trim().slice(0, 300),
+        active: true,
+        createdAt: new Date().toISOString(),
+      });
+      setCheckinNote('');
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, 'park_checkins');
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible d’enregistrer votre check-in.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCheckout = async (checkinId: string) => {
+    setErrorMsg(null);
+    try {
+      await deleteDoc(doc(db, 'park_checkins', checkinId));
+    } catch (err) {
+      logFirestoreError(err, OperationType.DELETE, `park_checkins/${checkinId}`);
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de terminer votre présence.'));
+    }
+  };
+
+  const handleCreateWalk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!walkTitle.trim() || !walkDate) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await addDoc(collection(db, 'collective_walks'), {
+        organizerUid: currentUid,
+        organizerName: myProfile?.displayName || 'Membre DogDate',
+        title: walkTitle.trim().slice(0, 120),
+        parkName: walkPark,
+        sector: findSectorForPark(walkPark),
+        scheduledAt: walkDate,
+        description: walkDesc.trim().slice(0, 600),
+        maxParticipants: Math.max(2, Math.min(30, Number(walkMax) || 8)),
+        participants: [currentUid],
+        createdAt: new Date().toISOString(),
+      });
+      setWalkTitle('');
+      setWalkDesc('');
+      setWalkDate('');
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, 'collective_walks');
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de publier cette balade.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleWalk = async (walk: CollectiveWalk) => {
+    const joined = (walk.participants || []).includes(currentUid);
+    setErrorMsg(null);
+    try {
+      await updateDoc(doc(db, 'collective_walks', walk.id), {
+        participants: joined ? arrayRemove(currentUid) : arrayUnion(currentUid),
+      });
+    } catch (err) {
+      logFirestoreError(err, OperationType.UPDATE, `collective_walks/${walk.id}`);
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de modifier votre inscription.'));
+    }
+  };
+
+  const handleCreateReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!repDesc.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await addDoc(collection(db, 'waze_map_reports'), {
+        authorUid: currentUid,
+        authorName: myProfile?.displayName || 'Membre DogDate',
+        category: repCategory,
+        parkOrStreet: repPlace,
+        sector: findSectorForPark(repPlace),
+        description: repDesc.trim().slice(0, 500),
+        severity: repSeverity,
+        confirmations: 1,
+        confirmedBy: [currentUid],
+        status: 'active',
+        createdAt: new Date().toISOString(),
+      });
+      setRepDesc('');
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, 'waze_map_reports');
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de publier l’alerte terrain.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmReport = async (rep: WazeMapReport) => {
+    if ((rep.confirmedBy || []).includes(currentUid)) return;
+    setErrorMsg(null);
+    try {
+      await updateDoc(doc(db, 'waze_map_reports', rep.id), {
+        confirmations: increment(1),
+        confirmedBy: arrayUnion(currentUid),
+      });
+    } catch (err) {
+      logFirestoreError(err, OperationType.UPDATE, `waze_map_reports/${rep.id}`);
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de confirmer cette alerte.'));
+    }
+  };
+
+  const handleCreateLostAlert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sosDog.trim() || !sosPlace.trim()) return;
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      await addDoc(collection(db, 'lost_dog_alerts'), {
+        ownerUid: currentUid,
+        ownerName: myProfile?.displayName || 'Membre DogDate',
+        dogName: sosDog.trim().slice(0, 60),
+        breed: sosBreed.trim().slice(0, 80),
+        sector: sosSector,
+        lastSeenPlace: sosPlace.trim().slice(0, 160),
+        description: sosDesc.trim().slice(0, 600),
+        contactNote: sosContact.trim().slice(0, 200),
+        status: 'active',
+        createdAt: new Date().toISOString(),
+      });
+      setSosDog('');
+      setSosBreed('');
+      setSosPlace('');
+      setSosDesc('');
+      setSosContact('');
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, 'lost_dog_alerts');
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de publier l’alerte SOS.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleMarkFound = async (alertId: string) => {
+    setErrorMsg(null);
+    try {
+      await updateDoc(doc(db, 'lost_dog_alerts', alertId), {
+        status: 'found',
+      });
+    } catch (err) {
+      logFirestoreError(err, OperationType.UPDATE, `lost_dog_alerts/${alertId}`);
+      setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de mettre à jour cette alerte.'));
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {errorMsg && (
+        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-[#C9383D] font-medium">
+          {errorMsg}
+        </div>
+      )}
+      {/* Annonces officielles */}
+      {announcements.length > 0 && (
+        <div className="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-2">
+          {announcements.slice(0, 2).map((ann) => (
+            <div key={ann.id} className="flex items-start gap-3">
+              <Megaphone className="w-4 h-4 text-[#00897B] mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-zinc-900">
+                  {ann.title}
+                </p>
+                <p className="text-xs text-zinc-600 leading-relaxed">
+                  {ann.message}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Hero visuel des parcs rennais */}
+      <div className="bg-white border border-zinc-200 rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
+          <div>
+            <p className="text-xs font-medium text-[#00897B] mb-1.5">
+              Vie locale canine · Rennes Métropole
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 mb-2">
+              Parcs, balades collectives et vigilance terrain
+            </h1>
+            <p className="text-sm text-zinc-600 leading-relaxed">
+              Signalez votre présence dans les parcs rennais, organisez des sorties en groupe,
+              partagez les alertes terrain et mobilisez la communauté en cas de chien perdu.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-zinc-100 rounded-xl w-fit">
+            <button
+              type="button"
+              onClick={() => setSubTab('checkins')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                subTab === 'checkins' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              Parcs en direct ({checkins.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('walks')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                subTab === 'walks' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              Balades collectives ({walks.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('reports')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                subTab === 'reports' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              Alertes terrain ({reports.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('lost')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                subTab === 'lost' ? 'bg-white text-[#FF5A5F] shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              SOS Chien perdu ({lostAlerts.filter((a) => a.status === 'active').length})
+            </button>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 relative min-h-[200px]">
+          <img
+            src="/src/assets/images/park_thabor_meetup_1795694920534.jpg"
+            alt="Chiens jouant dans un parc à Rennes"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
+        </div>
+      </div>
+
+      {/* Contenu par sous-onglet */}
+      {subTab === 'checkins' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={handleCheckin}
+            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+          >
+            <h2 className="font-display text-lg font-bold text-zinc-900">
+              Signaler ma présence au parc
+            </h2>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Parc ou espace vert
+              </label>
+              <select
+                value={checkinPark}
+                onChange={(e) => setCheckinPark(e.target.value)}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+              >
+                {RENNES_PARKS.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.name} ({p.sector})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Note rapide (optionnel)
+              </label>
+              <input
+                type="text"
+                maxLength={300}
+                value={checkinNote}
+                onChange={(e) => setCheckinNote(e.target.value)}
+                placeholder="Ex. Près de l’entrée est pendant 45 min"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <MapPin className="w-4 h-4" />
+              Je suis au parc maintenant
+            </button>
+          </form>
+
+          <div className="lg:col-span-8 space-y-3">
+            {checkins.length === 0 ? (
+              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+                Aucun check-in actif en ce moment. Soyez le premier à indiquer votre balade à Rennes !
+              </div>
+            ) : (
+              checkins.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 mb-1">
+                      <span className="font-semibold text-[#00897B]">{item.parkName}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{item.sector}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">
+                        {formatDateFr(item.createdAt, 'time', '')}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-zinc-900">
+                      {item.displayName} avec {item.dogName}
+                    </p>
+                    {item.note && (
+                      <p className="text-xs text-zinc-600 mt-1">{item.note}</p>
+                    )}
+                  </div>
+                  {item.uid === currentUid && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCheckout(item.id)}
+                      className="px-3.5 py-2 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-700 cursor-pointer whitespace-nowrap self-start sm:self-center"
+                    >
+                      Terminer ma présence
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {subTab === 'walks' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={handleCreateWalk}
+            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+          >
+            <h2 className="font-display text-lg font-bold text-zinc-900">
+              Proposer une balade collective
+            </h2>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Titre de la sortie
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                value={walkTitle}
+                onChange={(e) => setWalkTitle(e.target.value)}
+                placeholder="Ex. Balade sociabilisation chiots & doux"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Lieu de rendez-vous
+              </label>
+              <select
+                value={walkPark}
+                onChange={(e) => setWalkPark(e.target.value)}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+              >
+                {RENNES_PARKS.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                  Date et heure
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={walkDate}
+                  onChange={(e) => setWalkDate(e.target.value)}
+                  className="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-zinc-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                  Places max
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={30}
+                  value={walkMax}
+                  onChange={(e) => setWalkMax(Number(e.target.value))}
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm tabular-nums"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Consignes (laisse, rythme, niveau)
+              </label>
+              <textarea
+                rows={3}
+                maxLength={600}
+                value={walkDesc}
+                onChange={(e) => setWalkDesc(e.target.value)}
+                placeholder="Précisez le point exact de rencontre et les chiens bienvenus…"
+                className="w-full p-3 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" />
+              Publier la balade
+            </button>
+          </form>
+
+          <div className="lg:col-span-8 space-y-4">
+            {walks.length === 0 ? (
+              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+                Aucune balade collective planifiée pour l’instant. Créez le prochain rendez-vous rennais !
+              </div>
+            ) : (
+              walks.map((walk) => {
+                const participants = walk.participants || [];
+                const joined = participants.includes(currentUid);
+                const full = participants.length >= (walk.maxParticipants || 10);
+                return (
+                  <article
+                    key={walk.id}
+                    className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                        <span className="font-semibold text-[#00897B]">{walk.parkName}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {walk.scheduledAt
+                            ? formatDateFr(walk.scheduledAt, 'datetime', walk.scheduledAt)
+                            : 'À définir'}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Users className="w-3.5 h-3.5" />
+                          {participants.length}/{walk.maxParticipants}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-zinc-900">
+                        {walk.title}
+                      </h3>
+                      <p className="text-sm text-zinc-600">{walk.description}</p>
+                      <p className="text-xs text-zinc-400">
+                        Organisée par {walk.organizerName}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!joined && full}
+                      onClick={() => void handleToggleWalk(walk)}
+                      className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        joined
+                          ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800'
+                          : full
+                            ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed'
+                            : 'bg-[#00897B] hover:bg-[#007569] text-white'
+                      }`}
+                    >
+                      {joined ? 'Se désinscrire' : full ? 'Complet' : 'Rejoindre'}
+                    </button>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {subTab === 'reports' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={handleCreateReport}
+            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+          >
+            <h2 className="font-display text-lg font-bold text-zinc-900">
+              Signaler un danger ou info terrain
+            </h2>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Type de signalement
+              </label>
+              <select
+                value={repCategory}
+                onChange={(e) => setRepCategory(e.target.value)}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+              >
+                <option value="Chenilles processionnaires">Chenilles processionnaires</option>
+                <option value="Verre brisé / déchet dangereux">Verre brisé / déchet dangereux</option>
+                <option value="Point d’eau hors service">Point d’eau hors service</option>
+                <option value="Clôture endommagée">Clôture endommagée</option>
+                <option value="Forte affluence / événement">Forte affluence / événement</option>
+                <option value="Chien non maîtrisé signalé">Chien non maîtrisé signalé</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Parc ou rue à Rennes
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={140}
+                value={repPlace}
+                onChange={(e) => setRepPlace(e.target.value)}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Niveau de vigilance
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['info', 'attention', 'danger'] as const).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setRepSeverity(lvl)}
+                    className={`min-h-[38px] rounded-xl border text-xs font-semibold cursor-pointer ${
+                      repSeverity === lvl
+                        ? lvl === 'danger'
+                          ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#C9383D]'
+                          : 'border-[#00897B] bg-[#00897B]/10 text-[#00695C]'
+                        : 'border-zinc-200 text-zinc-600'
+                    }`}
+                  >
+                    {lvl === 'info' ? 'Info' : lvl === 'attention' ? 'Attention' : 'Danger'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Précisions
+              </label>
+              <textarea
+                rows={3}
+                required
+                maxLength={500}
+                value={repDesc}
+                onChange={(e) => setRepDesc(e.target.value)}
+                placeholder="Ex. Sous les pins côté nord, zone à contourner…"
+                className="w-full p-3 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+            >
+              Publier l’alerte terrain
+            </button>
+          </form>
+
+          <div className="lg:col-span-8 space-y-3">
+            {reports.length === 0 ? (
+              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+                Aucun incident actif signalé dans les parcs rennais.
+              </div>
+            ) : (
+              reports.map((rep) => {
+                const alreadyConfirmed = (rep.confirmedBy || []).includes(currentUid);
+                return (
+                  <div
+                    key={rep.id}
+                    className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                        <span
+                          className={`font-semibold ${
+                            rep.severity === 'danger' ? 'text-[#C9383D]' : 'text-[#00897B]'
+                          }`}
+                        >
+                          {rep.severity === 'danger'
+                            ? 'Danger'
+                            : rep.severity === 'attention'
+                              ? 'Vigilance'
+                              : 'Information'}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{rep.parkOrStreet}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {rep.confirmations || 1} confirmation(s)
+                        </span>
+                      </div>
+                      <h3 className="font-semibold text-sm text-zinc-900">
+                        {rep.category}
+                      </h3>
+                      <p className="text-sm text-zinc-600">{rep.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={alreadyConfirmed}
+                      onClick={() => void handleConfirmReport(rep)}
+                      className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                        alreadyConfirmed
+                          ? 'border-zinc-200 bg-zinc-50 text-zinc-400 cursor-default'
+                          : 'border-zinc-200 hover:border-[#00897B] text-zinc-800'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-[#00897B]" />
+                      {alreadyConfirmed ? 'Confirmé' : 'Toujours présent'}
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {subTab === 'lost' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={handleCreateLostAlert}
+            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+          >
+            <h2 className="font-display text-lg font-bold text-[#C9383D]">
+              Diffuser une alerte SOS Chien perdu
+            </h2>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Prénom du chien
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={60}
+                value={sosDog}
+                onChange={(e) => setSosDog(e.target.value)}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Race / signes distinctifs
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                value={sosBreed}
+                onChange={(e) => setSosBreed(e.target.value)}
+                placeholder="Ex. Beagle tricolore, collier rouge"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Secteur Rennes
+              </label>
+              <select
+                value={sosSector}
+                onChange={(e) => setSosSector(e.target.value)}
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+              >
+                {RENNES_SECTORS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Dernier lieu vu
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={160}
+                value={sosPlace}
+                onChange={(e) => setSosPlace(e.target.value)}
+                placeholder="Ex. Mail François Mitterrand vers 17h30"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Précisions & moyen de contact
+              </label>
+              <textarea
+                rows={2}
+                maxLength={600}
+                value={sosDesc}
+                onChange={(e) => setSosDesc(e.target.value)}
+                placeholder="Comportement (craintif ?), consigne en cas de repérage…"
+                className="w-full p-3 rounded-xl border border-zinc-200 text-sm mb-2"
+              />
+              <input
+                type="text"
+                maxLength={200}
+                value={sosContact}
+                onChange={(e) => setSosContact(e.target.value)}
+                placeholder="Contact rapide (messagerie DogDate ou téléphone)"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <AlertTriangle className="w-4 h-4" />
+              Publier l’alerte SOS
+            </button>
+          </form>
+
+          <div className="lg:col-span-8 space-y-3">
+            {lostAlerts.length === 0 ? (
+              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+                Aucune alerte chien perdu en cours sur Rennes Métropole.
+              </div>
+            ) : (
+              lostAlerts.map((alert) => (
+                <article
+                  key={alert.id}
+                  className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                      <span
+                        className={`font-semibold ${
+                          alert.status === 'active' ? 'text-[#C9383D]' : 'text-[#00897B]'
+                        }`}
+                      >
+                        {alert.status === 'active'
+                          ? 'Recherche active'
+                          : alert.status === 'found'
+                            ? 'Retrouvé'
+                            : 'Clôturée'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{alert.sector}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{alert.lastSeenPlace}</span>
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-zinc-900">
+                      {alert.dogName} {alert.breed ? `(${alert.breed})` : ''}
+                    </h3>
+                    {alert.description && (
+                      <p className="text-sm text-zinc-600">{alert.description}</p>
+                    )}
+                    {alert.contactNote && (
+                      <p className="text-xs font-medium text-zinc-800">
+                        Contact : {alert.contactNote}
+                      </p>
+                    )}
+                  </div>
+                  {alert.ownerUid === currentUid && alert.status === 'active' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleMarkFound(alert.id)}
+                      className="min-h-[40px] px-4 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      Marquer retrouvé
+                    </button>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,1311 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  setDoc,
+  addDoc,
+  where,
+} from 'firebase/firestore';
+import {
+  Heart,
+  X,
+  Star,
+  Info,
+  SlidersHorizontal,
+  ShieldCheck,
+  Flag,
+  MessageCircle,
+  RotateCcw,
+  Layers,
+  LayoutGrid,
+  MapPin,
+  Sparkles,
+} from 'lucide-react';
+import { BrandMark } from '../BrandLogo';
+import {
+  db,
+  formatFirestoreErrorMessage,
+  logFirestoreError,
+  OperationType,
+} from '../../lib/firebase';
+import {
+  normalizeDatingProfile,
+  normalizeSwipeRecord,
+  type UnknownRecord,
+} from '../../lib/normalizers';
+import {
+  DatingProfile,
+  DOG_ENERGIES,
+  DOG_SIZES,
+  DogEnergy,
+  DogSize,
+  RENNES_SECTORS,
+  UserPrivateProfile,
+} from '../../types/dogdate';
+
+interface DiscoveryViewProps {
+  currentUid: string;
+  myProfile: UserPrivateProfile | null;
+  onOpenConversation: (conversationId: string) => void;
+}
+
+const FALLBACK_DOG_PHOTOS = [
+  '/src/assets/images/dog_avatar_golden_1795694922106.jpg',
+  '/src/assets/images/dog_avatar_aussie_1795694921350.jpg',
+  '/src/assets/images/dog_avatar_frenchy_1795694922633.jpg',
+];
+
+function getFallbackPhoto(uid: string): string {
+  let sum = 0;
+  for (let i = 0; i < uid.length; i += 1) {
+    sum += uid.charCodeAt(i);
+  }
+  return FALLBACK_DOG_PHOTOS[sum % FALLBACK_DOG_PHOTOS.length];
+}
+
+function computeCompatibility(
+  me: UserPrivateProfile | null,
+  other: DatingProfile
+): number {
+  let score = 52;
+  if (me?.sector && other.sector && me.sector === other.sector) {
+    score += 22;
+  }
+  if (me?.hasDog && other.hasDog) {
+    score += 8;
+  }
+  const myDog = me?.dogs?.[0];
+  const otherDog = other.dogs?.[0];
+  if (myDog && otherDog) {
+    if (myDog.energy === otherDog.energy) score += 10;
+    if (myDog.size === otherDog.size) score += 5;
+  }
+  if (other.certifiedMaster) {
+    score += 2;
+  }
+  return Math.min(99, Math.max(45, score));
+}
+
+export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
+  currentUid,
+  myProfile,
+  onOpenConversation,
+}) => {
+  const [profiles, setProfiles] = useState<DatingProfile[]>([]);
+  const [mySwipes, setMySwipes] = useState<
+    Record<string, 'like' | 'pass' | 'super_like'>
+  >({});
+  const [incomingLikes, setIncomingLikes] = useState<
+    Record<string, 'like' | 'super_like'>
+  >({});
+  const [swipeHistory, setSwipeHistory] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Filtres & mode d'affichage
+  const [showFilters, setShowFilters] = useState(false);
+  const [sectorFilter, setSectorFilter] = useState<string>('Tous');
+  const [sizeFilter, setSizeFilter] = useState<string>('Tous');
+  const [energyFilter, setEnergyFilter] = useState<string>('Toutes');
+  const [petFilter, setPetFilter] = useState<'all' | 'with_dog' | 'no_dog'>('all');
+  const [minAge, setMinAge] = useState<number>(18);
+  const [maxAge, setMaxAge] = useState<number>(80);
+  const [hideSeen, setHideSeen] = useState<boolean>(true);
+  const [viewMode, setViewMode] = useState<'deck' | 'grid'>('deck');
+  const [deckIndex, setDeckIndex] = useState<number>(0);
+  const [photoIndex, setPhotoIndex] = useState<number>(0);
+
+  // Modales Match, Info profil complet & Signalement
+  const [matchedUser, setMatchedUser] = useState<{
+    profile: DatingProfile;
+    conversationId: string;
+    isSuperLike?: boolean;
+  } | null>(null);
+  const [infoProfile, setInfoProfile] = useState<DatingProfile | null>(null);
+  const [reportingProfile, setReportingProfile] = useState<DatingProfile | null>(null);
+  const [reportReason, setReportReason] = useState('Comportement inapproprié');
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportSent, setReportSent] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  useEffect(() => {
+    const unsubProfiles = onSnapshot(
+      collection(db, 'dating_profiles'),
+      (snap) => {
+        const list: DatingProfile[] = [];
+        snap.forEach((docSnap) => {
+          const normalized = normalizeDatingProfile(
+            docSnap.id,
+            docSnap.data() as UnknownRecord
+          );
+          if (
+            docSnap.id !== currentUid &&
+            normalized.uid !== currentUid &&
+            !normalized.isPaused
+          ) {
+            list.push(normalized);
+          }
+        });
+        setProfiles(list);
+        setLoading(false);
+      },
+      (err) => {
+        setLoading(false);
+        logFirestoreError(err, OperationType.LIST, 'dating_profiles');
+        setErrorMsg(
+          formatFirestoreErrorMessage(
+            err,
+            'Impossible de charger les profils de découverte pour le moment.'
+          )
+        );
+      }
+    );
+
+    const unsubMySwipes = onSnapshot(
+      query(collection(db, 'swipes'), where('fromUid', '==', currentUid)),
+      (snap) => {
+        const map: Record<string, 'like' | 'pass' | 'super_like'> = {};
+        snap.forEach((d) => {
+          const data = normalizeSwipeRecord(d.id, d.data() as UnknownRecord);
+          if (data.toUid) map[data.toUid] = data.action;
+        });
+        setMySwipes(map);
+      },
+      (err) => {
+        logFirestoreError(err, OperationType.LIST, 'swipes (sortants)');
+      }
+    );
+
+    const unsubIncoming = onSnapshot(
+      query(collection(db, 'swipes'), where('toUid', '==', currentUid)),
+      (snap) => {
+        const likes: Record<string, 'like' | 'super_like'> = {};
+        snap.forEach((d) => {
+          const data = normalizeSwipeRecord(d.id, d.data() as UnknownRecord);
+          if (
+            data.fromUid &&
+            (data.action === 'like' || data.action === 'super_like')
+          ) {
+            likes[data.fromUid] = data.action;
+          }
+        });
+        setIncomingLikes(likes);
+      },
+      (err) => {
+        logFirestoreError(err, OperationType.LIST, 'swipes (entrants)');
+      }
+    );
+
+    return () => {
+      unsubProfiles();
+      unsubMySwipes();
+      unsubIncoming();
+    };
+  }, [currentUid]);
+
+  const filteredProfiles = useMemo(() => {
+    return profiles
+      .filter((p) => {
+        if (hideSeen && mySwipes[p.uid]) return false;
+        const age = Number(p.age) || 28;
+        if (age < minAge || age > maxAge) return false;
+        if (sectorFilter !== 'Tous' && p.sector !== sectorFilter) return false;
+        if (petFilter === 'with_dog' && (!p.hasDog || (p.dogs || []).length === 0)) {
+          return false;
+        }
+        if (petFilter === 'no_dog' && p.hasDog && (p.dogs || []).length > 0) {
+          return false;
+        }
+        if (sizeFilter !== 'Tous') {
+          const hasMatchingSize = (p.dogs || []).some(
+            (d) => d.size === (sizeFilter as DogSize)
+          );
+          if (!hasMatchingSize) return false;
+        }
+        if (energyFilter !== 'Toutes') {
+          const hasMatchingEnergy = (p.dogs || []).some(
+            (d) => d.energy === (energyFilter as DogEnergy)
+          );
+          if (!hasMatchingEnergy) return false;
+        }
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          computeCompatibility(myProfile, b) - computeCompatibility(myProfile, a)
+      );
+  }, [
+    profiles,
+    mySwipes,
+    hideSeen,
+    minAge,
+    maxAge,
+    sectorFilter,
+    petFilter,
+    sizeFilter,
+    energyFilter,
+    myProfile,
+  ]);
+
+  const advanceDeckAfterDecision = () => {
+    setPhotoIndex(0);
+    if (hideSeen) {
+      setDeckIndex((i) => Math.min(i, Math.max(0, filteredProfiles.length - 2)));
+    } else {
+      setDeckIndex((i) =>
+        filteredProfiles.length > 1 ? (i + 1) % filteredProfiles.length : 0
+      );
+    }
+  };
+
+  const handleSwipe = async (
+    target: DatingProfile,
+    action: 'like' | 'pass' | 'super_like',
+    advanceDeck = false
+  ) => {
+    setActionBusy(true);
+    setErrorMsg(null);
+    const swipeId = `${currentUid}_${target.uid}`;
+    try {
+      await setDoc(doc(db, 'swipes', swipeId), {
+        fromUid: currentUid,
+        toUid: target.uid,
+        action,
+        createdAt: new Date().toISOString(),
+      });
+
+      setSwipeHistory((prev) => [
+        ...prev.filter((id) => id !== target.uid),
+        target.uid,
+      ]);
+
+      const isPositive = action === 'like' || action === 'super_like';
+      if (isPositive && incomingLikes[target.uid]) {
+        const sortedIds = [currentUid, target.uid].sort();
+        const convId = `${sortedIds[0]}_${sortedIds[1]}`;
+        await setDoc(
+          doc(db, 'conversations', convId),
+          {
+            participants: sortedIds,
+            participantNames: {
+              [currentUid]: myProfile?.displayName || 'Moi',
+              [target.uid]: target.displayName || 'Membre DogDate',
+            },
+            lastMessage:
+              action === 'super_like'
+                ? 'Nouveau match Super Like DogDate à Rennes !'
+                : 'Nouveau match DogDate à Rennes !',
+            updatedAt: new Date().toISOString(),
+            createdAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        setMatchedUser({
+          profile: target,
+          conversationId: convId,
+          isSuperLike: action === 'super_like',
+        });
+      }
+
+      if (advanceDeck) {
+        advanceDeckAfterDecision();
+      }
+    } catch (err) {
+      logFirestoreError(err, OperationType.WRITE, `swipes/${swipeId}`);
+      setErrorMsg(
+        formatFirestoreErrorMessage(
+          err,
+          'Impossible d’enregistrer votre choix pour le moment.'
+        )
+      );
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleRewind = async () => {
+    setErrorMsg(null);
+    setPhotoIndex(0);
+    if (swipeHistory.length === 0) {
+      setDeckIndex((i) =>
+        filteredProfiles.length > 1
+          ? i <= 0
+            ? filteredProfiles.length - 1
+            : i - 1
+          : 0
+      );
+      return;
+    }
+
+    const lastTargetUid = swipeHistory[swipeHistory.length - 1];
+    const swipeId = `${currentUid}_${lastTargetUid}`;
+    setActionBusy(true);
+    try {
+      await deleteDoc(doc(db, 'swipes', swipeId));
+      setSwipeHistory((prev) => prev.slice(0, -1));
+      setDeckIndex(0);
+    } catch (err) {
+      logFirestoreError(err, OperationType.DELETE, `swipes/${swipeId}`);
+      setErrorMsg(
+        formatFirestoreErrorMessage(
+          err,
+          'Impossible de revenir au profil précédent.'
+        )
+      );
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleDirectChat = async (target: DatingProfile) => {
+    setErrorMsg(null);
+    const sortedIds = [currentUid, target.uid].sort();
+    const convId = `${sortedIds[0]}_${sortedIds[1]}`;
+    try {
+      await setDoc(
+        doc(db, 'conversations', convId),
+        {
+          participants: sortedIds,
+          participantNames: {
+            [currentUid]: myProfile?.displayName || 'Moi',
+            [target.uid]: target.displayName || 'Membre DogDate',
+          },
+          updatedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      onOpenConversation(convId);
+    } catch (err) {
+      logFirestoreError(err, OperationType.WRITE, `conversations/${convId}`);
+      setErrorMsg(
+        formatFirestoreErrorMessage(
+          err,
+          'Impossible d’ouvrir cette conversation pour le moment.'
+        )
+      );
+    }
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportingProfile) return;
+    setActionBusy(true);
+    setErrorMsg(null);
+    try {
+      await addDoc(collection(db, 'moderation_reports'), {
+        reporterUid: currentUid,
+        reporterName: myProfile?.displayName || 'Membre DogDate',
+        reportedUid: reportingProfile.uid,
+        reportedName: reportingProfile.displayName || 'Profil signalé',
+        reason: reportReason,
+        details: reportDetails.trim().slice(0, 1000),
+        contextType: 'dating_profile',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      });
+      setReportSent(true);
+      setTimeout(() => {
+        setReportingProfile(null);
+        setReportDetails('');
+        setReportSent(false);
+      }, 1500);
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, 'moderation_reports');
+      setErrorMsg(
+        formatFirestoreErrorMessage(
+          err,
+          'Impossible d’envoyer ce signalement pour le moment.'
+        )
+      );
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const resetFilters = () => {
+    setSectorFilter('Tous');
+    setSizeFilter('Tous');
+    setEnergyFilter('Toutes');
+    setPetFilter('all');
+    setMinAge(18);
+    setMaxAge(80);
+    setHideSeen(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* En-tête de section & barre d'outils */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-[#00897B] mb-1">
+            Rennes Métropole · Affinités maîtres & chiens
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900">
+            Découverte & Rencontres
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center p-1 bg-zinc-100 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setViewMode('deck')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'deck'
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              Cartes
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'grid'
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Grille
+            </button>
+          </div>
+
+          <div className="flex items-center p-1 bg-zinc-100 rounded-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setHideSeen(true);
+                setDeckIndex(0);
+              }}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                hideSeen
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              À découvrir
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setHideSeen(false);
+                setDeckIndex(0);
+              }}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                !hideSeen
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              Tous
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowFilters((v) => !v)}
+            className={`min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+              showFilters
+                ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#FF5A5F]'
+                : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            Filtres
+          </button>
+        </div>
+      </div>
+
+      {/* Bannière nouveau match */}
+      {matchedUser && (
+        <div className="bg-white border border-[#00897B]/40 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-[#00897B] mb-1">
+              {matchedUser.isSuperLike
+                ? 'Super Match DogDate !'
+                : 'Nouveau match réciproque'}
+            </p>
+            <p className="font-display text-lg font-bold text-zinc-900">
+              Vous et {matchedUser.profile.displayName} souhaitez vous rencontrer à
+              Rennes !
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenConversation(matchedUser.conversationId)}
+              className="px-4 py-2.5 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Ouvrir la discussion
+            </button>
+            <button
+              type="button"
+              onClick={() => setMatchedUser(null)}
+              className="px-3 py-2 text-xs font-medium text-zinc-500 hover:text-zinc-800 cursor-pointer"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Panneau de filtres */}
+      {showFilters && (
+        <div className="bg-white border border-zinc-200 rounded-2xl p-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Secteur Rennes
+              </label>
+              <select
+                value={sectorFilter}
+                onChange={(e) => setSectorFilter(e.target.value)}
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white text-zinc-900 focus:outline-none focus:border-[#FF5A5F]"
+              >
+                <option value="Tous">Tous les secteurs</option>
+                {RENNES_SECTORS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Gabarit du chien
+              </label>
+              <select
+                value={sizeFilter}
+                onChange={(e) => setSizeFilter(e.target.value)}
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white text-zinc-900 focus:outline-none focus:border-[#FF5A5F]"
+              >
+                <option value="Tous">Tous gabarits</option>
+                {DOG_SIZES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Niveau d’énergie
+              </label>
+              <select
+                value={energyFilter}
+                onChange={(e) => setEnergyFilter(e.target.value)}
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white text-zinc-900 focus:outline-none focus:border-[#FF5A5F]"
+              >
+                <option value="Toutes">Toutes énergies</option>
+                {DOG_ENERGIES.map((en) => (
+                  <option key={en} value={en}>
+                    {en}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Situation animale
+              </label>
+              <select
+                value={petFilter}
+                onChange={(e) =>
+                  setPetFilter(e.target.value as 'all' | 'with_dog' | 'no_dog')
+                }
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white text-zinc-900 focus:outline-none focus:border-[#FF5A5F]"
+              >
+                <option value="all">Avec ou sans chien</option>
+                <option value="with_dog">Avec chien uniquement</option>
+                <option value="no_dog">Sans animal</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                Âge du maître ({minAge}–{maxAge} ans)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={18}
+                  max={99}
+                  value={minAge}
+                  onChange={(e) =>
+                    setMinAge(Math.max(18, Number(e.target.value) || 18))
+                  }
+                  className="w-full min-h-[40px] px-2.5 py-2 rounded-xl border border-zinc-200 text-sm tabular-nums"
+                />
+                <span className="text-zinc-400">–</span>
+                <input
+                  type="number"
+                  min={18}
+                  max={99}
+                  value={maxAge}
+                  onChange={(e) =>
+                    setMaxAge(Math.min(99, Number(e.target.value) || 80))
+                  }
+                  className="w-full min-h-[40px] px-2.5 py-2 rounded-xl border border-zinc-200 text-sm tabular-nums"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-medium text-zinc-600 hover:text-zinc-900 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Réinitialiser les filtres
+            </button>
+          </div>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-zinc-900">
+          {errorMsg}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="max-w-md mx-auto bg-white border border-zinc-200 rounded-3xl overflow-hidden animate-pulse">
+          <div className="aspect-[3/4] bg-zinc-100" />
+          <div className="p-5 flex justify-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-zinc-100" />
+            <div className="w-14 h-14 rounded-full bg-zinc-100" />
+            <div className="w-12 h-12 rounded-full bg-zinc-100" />
+          </div>
+        </div>
+      ) : filteredProfiles.length === 0 ? (
+        <div className="bg-white border border-zinc-200 rounded-3xl p-10 text-center max-w-xl mx-auto">
+          <div className="flex justify-center mb-4">
+            <BrandMark size="lg" />
+          </div>
+          <h2 className="font-display text-xl font-bold text-zinc-900 mb-2">
+            Aucun profil ne correspond à vos critères actuels
+          </h2>
+          <p className="text-sm text-zinc-600 mb-6">
+            Élargissez votre secteur rennais ou affichez de nouveau les profils
+            déjà parcourus.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-4 py-2.5 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Réinitialiser les filtres
+            </button>
+            <button
+              type="button"
+              onClick={() => setHideSeen(false)}
+              className="px-4 py-2.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-zinc-800 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Voir tous les profils
+            </button>
+          </div>
+        </div>
+      ) : viewMode === 'deck' ? (
+        (() => {
+          const safeIndex = deckIndex >= filteredProfiles.length ? 0 : deckIndex;
+          const activeProfile = filteredProfiles[safeIndex];
+          const compatibility = computeCompatibility(myProfile, activeProfile);
+          const mainDog = activeProfile.dogs?.[0];
+          const myDecision = mySwipes[activeProfile.uid];
+          const receivedLike = incomingLikes[activeProfile.uid];
+
+          const allPhotos = Array.from(
+            new Set(
+              [
+                ...(activeProfile.photos || []),
+                activeProfile.photoUrl,
+                ...(activeProfile.dogs || []).map((d) => d.photoUrl),
+              ].filter((url): url is string => Boolean(url && url.trim()))
+            )
+          );
+          if (allPhotos.length === 0) {
+            allPhotos.push(getFallbackPhoto(activeProfile.uid));
+          }
+          const safePhotoIdx = photoIndex >= allPhotos.length ? 0 : photoIndex;
+          const photoSrc = allPhotos[safePhotoIdx];
+
+          return (
+            <div className="max-w-md mx-auto space-y-5">
+              {/* Carte style app Android DogDate */}
+              <article className="bg-white border border-zinc-200/90 rounded-[28px] overflow-hidden shadow-md">
+                <div className="relative aspect-[3/4] sm:aspect-[4/4] bg-zinc-900 overflow-hidden select-none">
+                  <img
+                    src={photoSrc}
+                    alt={activeProfile.displayName}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+
+                  {/* Zones de tap gauche/droite pour défiler les photos si plusieurs */}
+                  {allPhotos.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Photo précédente"
+                        onClick={() =>
+                          setPhotoIndex((p) =>
+                            p <= 0 ? allPhotos.length - 1 : p - 1
+                          )
+                        }
+                        className="absolute inset-y-12 left-0 w-1/3 z-10 cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Photo suivante"
+                        onClick={() =>
+                          setPhotoIndex((p) => (p + 1) % allPhotos.length)
+                        }
+                        className="absolute inset-y-12 right-0 w-1/3 z-10 cursor-pointer"
+                      />
+                      <div className="absolute top-2.5 left-4 right-4 z-20 flex items-center gap-1.5">
+                        {allPhotos.map((_, idx) => (
+                          <span
+                            key={idx}
+                            className={`h-1 flex-1 rounded-full transition-colors ${
+                              idx === safePhotoIdx ? 'bg-white' : 'bg-white/40'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {/* Barre supérieure discrète sur photo */}
+                  <div className="absolute top-0 left-0 right-0 pt-5 px-4 pb-4 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/55 to-transparent">
+                    <div className="text-xs font-semibold text-white/95 tabular-nums">
+                      <span>{compatibility} % compatibilité</span>
+                      {receivedLike === 'super_like' && (
+                        <span> · Vous a Super Liké</span>
+                      )}
+                      {receivedLike === 'like' && (
+                        <span> · Vous a liké</span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setInfoProfile(activeProfile)}
+                      title="Infos du profil et du chien"
+                      aria-label={`Voir les informations complètes de ${activeProfile.displayName}`}
+                      className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    >
+                      <Info className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {/* Identité Maître + Chien + Secteur directement sur la carte */}
+                  <div className="absolute bottom-0 left-0 right-0 z-20 p-5 pt-16 bg-gradient-to-t from-black/90 via-black/55 to-transparent text-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold truncate">
+                        {activeProfile.displayName}
+                        {activeProfile.age ? `, ${activeProfile.age}` : ''}
+                      </h2>
+                      {activeProfile.certifiedMaster && (
+                        <span
+                          title="Maître certifié"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#4DB6AC] shrink-0"
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                          Certifié
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-sm font-medium text-white/95 mt-1 truncate">
+                      {mainDog
+                        ? `Avec ${mainDog.name} · ${mainDog.breed || 'Chien'} · ${mainDog.size} · ${mainDog.energy}`
+                        : 'Passionné des chiens sans animal'}
+                    </p>
+
+                    <p className="text-xs text-white/80 mt-1 flex items-center gap-1.5 truncate">
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span>{activeProfile.sector || 'Rennes Métropole'}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">
+                        {activeProfile.lookingFor || 'Balades & rencontres'}
+                      </span>
+                    </p>
+
+                    {activeProfile.bio && (
+                      <p className="text-xs text-white/85 mt-2.5 line-clamp-2 leading-relaxed">
+                        {activeProfile.bio}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Barre d'actions tactiles façon DogDate Android : Rewind / Passer / Super Like / J'aime / Message */}
+                <div className="px-4 py-4 bg-white flex items-center justify-between sm:justify-center gap-2.5 sm:gap-4">
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleRewind()}
+                    title="Revenir en arrière"
+                    aria-label="Revenir au profil précédent"
+                    className="w-11 h-11 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-amber-500 flex items-center justify-center transition-transform active:scale-95 cursor-pointer disabled:opacity-40"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSwipe(activeProfile, 'pass', true)}
+                    title="Passer"
+                    aria-label="Passer ce profil"
+                    className={`w-14 h-14 rounded-full border flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-sm ${
+                      myDecision === 'pass'
+                        ? 'border-zinc-400 bg-zinc-100 text-zinc-900'
+                        : 'border-zinc-200 bg-white hover:bg-zinc-50 text-[#FF5A5F]'
+                    }`}
+                  >
+                    <X className="w-7 h-7" />
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSwipe(activeProfile, 'super_like', true)}
+                    title="Super Like"
+                    aria-label="Envoyer un Super Like"
+                    className={`w-12 h-12 rounded-full border flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-sm ${
+                      myDecision === 'super_like'
+                        ? 'bg-[#00897B] border-[#00897B] text-white'
+                        : 'border-[#00897B]/30 bg-[#00897B]/10 hover:bg-[#00897B]/20 text-[#00897B]'
+                    }`}
+                  >
+                    <Star className="w-5 h-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSwipe(activeProfile, 'like', true)}
+                    title="J'aime"
+                    aria-label="Aimer ce profil"
+                    className={`w-15 h-15 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-md ${
+                      myDecision === 'like'
+                        ? 'bg-[#00897B] text-white'
+                        : 'bg-[#FF5A5F] hover:bg-[#E8484D] text-white'
+                    }`}
+                  >
+                    <Heart className="w-7 h-7" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleDirectChat(activeProfile)}
+                    title="Envoyer un message"
+                    aria-label={`Écrire à ${activeProfile.displayName}`}
+                    className="w-11 h-11 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-[#00897B] flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                  </button>
+                </div>
+              </article>
+
+              <div className="flex items-center justify-between text-xs text-zinc-500 px-2">
+                <span className="tabular-nums">
+                  Carte {safeIndex + 1} sur {filteredProfiles.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setInfoProfile(activeProfile)}
+                  className="font-semibold text-[#00897B] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Info className="w-3.5 h-3.5" />
+                  Fiche détaillée & signalement
+                </button>
+              </div>
+            </div>
+          );
+        })()
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredProfiles.map((profile) => {
+            const compatibility = computeCompatibility(myProfile, profile);
+            const mainDog = profile.dogs?.[0];
+            const myDecision = mySwipes[profile.uid];
+            const receivedLike = incomingLikes[profile.uid];
+            const photoSrc =
+              profile.photoUrl ||
+              mainDog?.photoUrl ||
+              getFallbackPhoto(profile.uid);
+
+            return (
+              <article
+                key={profile.uid}
+                className="bg-white border border-zinc-200/90 rounded-3xl overflow-hidden flex flex-col justify-between"
+              >
+                <div>
+                  <div className="relative aspect-[4/3] bg-zinc-100 overflow-hidden">
+                    <img
+                      src={photoSrc}
+                      alt={profile.displayName}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-white bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-lg tabular-nums">
+                        Compatibilité {compatibility} %
+                        {receivedLike === 'super_like'
+                          ? ' · Super Liké'
+                          : receivedLike === 'like'
+                            ? ' · Vous a liké'
+                            : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInfoProfile(profile)}
+                        title="Infos complètes"
+                        aria-label={`Infos de ${profile.displayName}`}
+                        className="w-9 h-9 rounded-full bg-black/45 backdrop-blur-sm hover:bg-black/65 text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <Info className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent flex flex-col justify-end p-4 pt-10 text-white">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h2 className="font-display text-xl font-bold truncate">
+                          {profile.displayName}
+                          {profile.age ? `, ${profile.age} ans` : ''}
+                        </h2>
+                        {profile.certifiedMaster && (
+                          <span className="inline-flex items-center gap-1 text-xs text-[#4DB6AC] font-semibold shrink-0">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            Certifié
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-white/85 truncate mt-0.5">
+                        {profile.sector || 'Rennes Métropole'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-5 space-y-2.5">
+                    {mainDog ? (
+                      <div className="text-xs text-zinc-600 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-semibold text-zinc-900">
+                          {mainDog.name} ({mainDog.breed || 'Chien'})
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{mainDog.size}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{mainDog.energy}</span>
+                      </div>
+                    ) : (
+                      <p className="text-xs font-medium text-[#00897B]">
+                        Passionné des chiens sans animal
+                      </p>
+                    )}
+
+                    <p className="text-sm text-zinc-700 leading-relaxed line-clamp-2">
+                      {profile.bio ||
+                        'Amateur de promenades conviviales dans les parcs de Rennes Métropole.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5 pt-1 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSwipe(profile, 'pass')}
+                    title="Passer"
+                    aria-label={`Passer ${profile.displayName}`}
+                    className={`min-h-[42px] min-w-[42px] rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                      myDecision === 'pass'
+                        ? 'border-zinc-400 bg-zinc-100 text-zinc-900'
+                        : 'border-zinc-200 hover:bg-zinc-50 text-zinc-700'
+                    }`}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSwipe(profile, 'super_like')}
+                    title="Super Like"
+                    aria-label={`Super Liker ${profile.displayName}`}
+                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                      myDecision === 'super_like'
+                        ? 'bg-[#00897B] border-[#00897B] text-white'
+                        : 'border-[#00897B]/30 bg-[#00897B]/10 hover:bg-[#00897B]/20 text-[#00897B]'
+                    }`}
+                  >
+                    <Star className="w-4 h-4" />
+                    Super Like
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleSwipe(profile, 'like')}
+                    className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                      myDecision === 'like'
+                        ? 'bg-[#00897B] text-white'
+                        : 'bg-[#FF5A5F] hover:bg-[#E8484D] text-white'
+                    }`}
+                  >
+                    <Heart className="w-4 h-4" />
+                    {myDecision === 'like' ? 'Liké' : 'J’aime'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleDirectChat(profile)}
+                    title="Envoyer un message"
+                    aria-label={`Écrire à ${profile.displayName}`}
+                    className="min-h-[42px] min-w-[42px] rounded-xl border border-zinc-200 hover:bg-zinc-50 text-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modale Fiche Info complète (bouton Info) */}
+      {infoProfile && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-zinc-200 shadow-xl">
+            <div className="relative aspect-[16/10] bg-zinc-100">
+              <img
+                src={
+                  infoProfile.photoUrl ||
+                  infoProfile.dogs?.[0]?.photoUrl ||
+                  getFallbackPhoto(infoProfile.uid)
+                }
+                alt={infoProfile.displayName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setInfoProfile(null)}
+                aria-label="Fermer la fiche"
+                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-2xl font-bold text-zinc-900">
+                    {infoProfile.displayName}
+                    {infoProfile.age ? `, ${infoProfile.age} ans` : ''}
+                  </h3>
+                  <span className="text-xs font-semibold text-[#00897B] tabular-nums">
+                    Compatibilité {computeCompatibility(myProfile, infoProfile)} %
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-500 mt-1">
+                  {infoProfile.sector || 'Rennes Métropole'} ·{' '}
+                  {infoProfile.lookingFor || 'Balades & rencontres'}
+                  {infoProfile.certifiedMaster ? ' · Maître certifié' : ''}
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <h4 className="text-xs font-semibold text-zinc-800">
+                  À propos
+                </h4>
+                <p className="text-sm text-zinc-700 leading-relaxed">
+                  {infoProfile.bio ||
+                    'Aucune présentation renseignée pour le moment.'}
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                <h4 className="text-xs font-semibold text-zinc-800">
+                  Compagnon(s) à quatre pattes ({(infoProfile.dogs || []).length})
+                </h4>
+                {(infoProfile.dogs || []).length === 0 ? (
+                  <p className="text-xs text-[#00897B] font-medium">
+                    Passionné des chiens sans animal actuellement.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {infoProfile.dogs.map((dog) => (
+                      <div
+                        key={dog.id}
+                        className="p-3.5 rounded-2xl bg-[#FAF9F7] border border-zinc-200/80 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-zinc-900">
+                            {dog.name} ({dog.breed || 'Chien'})
+                          </span>
+                          <span className="text-xs text-zinc-500 tabular-nums">
+                            {dog.age} ans
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-600">
+                          Gabarit : {dog.size} · Énergie : {dog.energy}
+                          {dog.vaccinated ? ' · Vacciné' : ''}
+                          {dog.neutered ? ' · Stérilisé' : ''}
+                        </p>
+                        {dog.temperament && (
+                          <p className="text-xs text-zinc-600">
+                            Tempérament : {dog.temperament}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-3 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = infoProfile;
+                    setInfoProfile(null);
+                    setReportingProfile(target);
+                  }}
+                  className="px-3 py-2 rounded-xl border border-zinc-200 hover:border-[#FF5A5F]/40 hover:text-[#FF5A5F] text-xs font-semibold text-zinc-600 inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                  Signaler ce profil
+                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = infoProfile;
+                      setInfoProfile(null);
+                      void handleSwipe(target, 'super_like');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Star className="w-3.5 h-3.5" />
+                    Super Like
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = infoProfile;
+                      setInfoProfile(null);
+                      void handleSwipe(target, 'like');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    J’aime
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modale de signalement */}
+      {reportingProfile && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-zinc-200 shadow-lg">
+            <h3 className="font-display text-xl font-bold text-zinc-900 mb-1">
+              Signaler {reportingProfile.displayName}
+            </h3>
+            <p className="text-xs text-zinc-500 mb-4">
+              Votre signalement est transmis de façon confidentielle à l’équipe de
+              supervision DogDate.
+            </p>
+
+            {reportSent ? (
+              <div className="p-4 rounded-xl bg-[#00897B]/10 text-[#00695C] text-sm font-medium">
+                Signalement enregistré. Merci de veiller à la bienveillance de la
+                communauté.
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitReport} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    Motif
+                  </label>
+                  <select
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                  >
+                    <option value="Comportement inapproprié">
+                      Comportement inapproprié
+                    </option>
+                    <option value="Faux profil ou usurpation">
+                      Faux profil ou usurpation
+                    </option>
+                    <option value="Sécurité animale préoccupante">
+                      Sécurité animale préoccupante
+                    </option>
+                    <option value="Démarchage commercial non autorisé">
+                      Démarchage commercial non autorisé
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    Précisions
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    maxLength={1000}
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    placeholder="Décrivez les faits constatés…"
+                    className="w-full p-3 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-[#FF5A5F]"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setReportingProfile(null)}
+                    className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={actionBusy}
+                    className="px-4 py-2 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Envoyer le signalement
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

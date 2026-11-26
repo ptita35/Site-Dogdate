@@ -1,0 +1,8 @@
+{
+  "name": "DogDate — Rennes Métropole",
+  "description": "Interface Web officielle de DogDate (Rennes Métropole) : rencontres canines, parcs, balades collectives, pet-sitting et console de supervision.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
