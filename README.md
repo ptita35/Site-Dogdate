@@ -10,9 +10,8 @@ Interface Web officielle de la communauté **DogDate (Rennes Métropole)**, sync
 2. [Fonctionnalités principales](#-fonctionnalités-principales)
 3. [Architecture & Stack technique](#-architecture--stack-technique)
 4. [Configuration Firebase & Sécurité](#-configuration-firebase--sécurité)
-5. [Installation et lancement](#-installation-et-lancement)
-6. [Structure du projet](#-structure-du-projet)
-7. [Retours de test & Assistance](#-retours-de-test--assistance)
+5. [Structure du projet](#-structure-du-projet)
+6. [Retours de test & Assistance](#-retours-de-test--assistance)
 
 ---
 
@@ -54,37 +53,6 @@ Cette application Web partage en direct les mêmes données que l’application 
   *(Initialisée explicitement via `getFirestore(app, "ai-studio-android-dogdate-6c78495a-191d-4d05-9f84-df62fee89095")` ; la base `(default)` n’est pas utilisée.)*
 - **Règles Firestore (`firestore.rules`)** : les règles de sécurité déjà déployées sur le projet Android doivent être conservées intactes.
 - **Confidentialité des données** : les informations privées (`email`, `phoneNumber`, justificatifs de certification) restent exclusivement dans `users/{uid}` et ne sont jamais écrites dans `dating_profiles`.
-
----
-
-## Installation et lancement
-
-### Prérequis
-- Node.js 20+
-- Un fichier `.env` configuré à partir de `.env.example` :
-
-```env
-APP_URL="http://localhost:3000"
-```
-
-### Commandes
-
-```bash
-# 1. Installer les dépendances
-npm install
-
-# 2. Lancer le serveur de développement (Express + Vite sur le port 3000)
-npm run dev
-
-# 3. Vérifier le typage TypeScript
-npm run lint
-
-# 4. Compiler pour la production
-npm run build
-
-# 5. Démarrer en mode production
-npm start
-```
 
 ---
 
