@@ -8,7 +8,7 @@ import {
   signOut,
 } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
-import { Mail, Lock, User, ArrowRight, ShieldCheck, MapPin, HeartHandshake } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, ShieldCheck, MapPin, HeartHandshake, ExternalLink, MessageSquarePlus } from 'lucide-react';
 import { auth, db, googleProvider, githubProvider } from '../lib/firebase';
 import { checkUserBanned } from '../lib/security';
 import { useBrandLogo } from '../contexts/LogoContext';
@@ -213,6 +213,21 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
               Retrouvez la communauté officielle DogDate sur le Web en temps réel : profils maîtres et chiens,
               affluence dans les parcs rennais, alertes terrain et entraide pet-sitting.
             </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <a
+                href="https://forms.gle/mZujSYMF34VerkMz6"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <MessageSquarePlus className="w-4 h-4 shrink-0" />
+                <span>Donner un retour de test</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+              </a>
+              <span className="text-xs text-zinc-500">
+                Votre avis nous aide à améliorer DogDate avant la sortie publique.
+              </span>
+            </div>
           </div>
 
           <div className="relative rounded-3xl overflow-hidden border border-zinc-200/80 aspect-[16/9] bg-zinc-100">
@@ -477,6 +492,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                     className="font-medium text-[#00897B] hover:underline"
                   >
                     dogdate@netc.fr
+                  </a>
+                  {' · '}
+                  <a
+                    href="https://forms.gle/mZujSYMF34VerkMz6"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#FF5A5F] hover:underline inline-flex items-center gap-1"
+                  >
+                    Retour de test
+                    <ExternalLink className="w-3 h-3" />
                   </a>
                 </p>
                 <button

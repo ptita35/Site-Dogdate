@@ -345,6 +345,14 @@ function DogDateAppContent() {
             <span>DogDate · Rennes Métropole</span>
           </div>
           <div className="flex items-center gap-5">
+            <a
+              href="https://forms.gle/mZujSYMF34VerkMz6"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#00897B] hover:underline transition-colors"
+            >
+              Retour de test
+            </a>
             <button
               type="button"
               onClick={openPicker}

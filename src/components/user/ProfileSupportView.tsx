@@ -19,6 +19,8 @@ import {
   PlayCircle,
   LifeBuoy,
   Mail,
+  ExternalLink,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { useBrandLogo } from '../../contexts/LogoContext';
 import { BrandMark } from '../BrandLogo';
@@ -651,6 +653,31 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             >
               Choisir le logo
             </button>
+          </section>
+
+          <section className="bg-white border border-zinc-200 rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#00897B]/10 text-[#00897B] flex items-center justify-center shrink-0">
+                <MessageSquarePlus className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-sm font-bold text-zinc-900">
+                  Retour de test DogDate
+                </h2>
+                <p className="text-xs text-zinc-500">
+                  Signalez un bug ou partagez vos suggestions via notre formulaire.
+                </p>
+              </div>
+            </div>
+            <a
+              href="https://forms.gle/mZujSYMF34VerkMz6"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>Donner mon avis</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </section>
 
           <section className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-4">
