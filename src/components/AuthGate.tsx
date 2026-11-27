@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   signInWithPopup,
   signInWithEmailAndPassword,
@@ -8,7 +8,19 @@ import {
   signOut,
 } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
-import { Mail, Lock, User, ArrowRight, ShieldCheck, MapPin, HeartHandshake, ExternalLink, MessageSquarePlus } from 'lucide-react';
+import {
+  Mail,
+  Lock,
+  User,
+  ArrowRight,
+  ShieldCheck,
+  MapPin,
+  HeartHandshake,
+  ExternalLink,
+  MessageSquarePlus,
+  ChevronDown,
+  ListOrdered,
+} from 'lucide-react';
 import { auth, db, googleProvider, githubProvider } from '../lib/firebase';
 import { checkUserBanned } from '../lib/security';
 import { useBrandLogo } from '../contexts/LogoContext';
@@ -60,6 +72,26 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(externalBanMessage || null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const summaryRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!summaryOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (summaryRef.current && !summaryRef.current.contains(e.target as Node)) {
+        setSummaryOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSummaryOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [summaryOpen]);
 
   useEffect(() => {
     if (externalBanMessage) {
@@ -170,22 +202,99 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
   return (
     <div className="min-h-screen bg-[#FAF9F7] flex flex-col">
       {/* Top Bar Contract (3 zones) */}
-      <header className="w-full border-b border-zinc-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
+      <header id="top" className="w-full border-b border-zinc-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-8">
           <BrandLockup size="sm" />
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600">
-            <a href="#rencontres" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
-              Rencontres
-            </a>
-            <a href="#parcs" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
-              Parcs de Rennes
-            </a>
-            <a href="#petsitting" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
-              Pet-Sitting
-            </a>
-            <a href="#assistance" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
-              Assistance
-            </a>
+          <nav className="flex items-center gap-6 text-sm font-medium text-zinc-600">
+            <div className="relative" ref={summaryRef}>
+              <button
+                type="button"
+                aria-expanded={summaryOpen}
+                aria-haspopup="menu"
+                onClick={() => setSummaryOpen((prev) => !prev)}
+                className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  summaryOpen
+                    ? 'border-[#FF5A5F] bg-[#FF5A5F]/5 text-zinc-900'
+                    : 'border-zinc-200 hover:bg-zinc-50 text-zinc-800'
+                }`}
+              >
+                <ListOrdered className="w-3.5 h-3.5 text-[#FF5A5F]" />
+                <span>Sommaire</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    summaryOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {summaryOpen && (
+                <div
+                  role="menu"
+                  aria-label="Sommaire de la page"
+                  className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 bg-white border border-zinc-200 rounded-2xl shadow-lg p-2 z-50 space-y-1"
+                >
+                  <p className="px-3 py-1.5 text-[11px] font-semibold text-zinc-400">
+                    Sommaire de la page
+                  </p>
+                  {[
+                    { href: '#top', label: '01. Présentation & Connexion' },
+                    { href: '#rencontres', label: '02. Affinités canines' },
+                    { href: '#parcs', label: '03. Parcs de Rennes' },
+                    { href: '#petsitting', label: '04. Garde & Pet-Sitting' },
+                    { href: '#animal-wellbeing-title', label: '05. Bien-être de l’animal' },
+                    { href: '#assistance', label: '06. Données protégées & Aide' },
+                  ].map((item) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      onClick={() => setSummaryOpen(false)}
+                      className="block px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                  <div className="my-1 border-t border-zinc-100" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setSummaryOpen(false);
+                      openPicker();
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                  >
+                    Choisir le logo DogDate
+                  </button>
+                  <a
+                    href="https://forms.gle/mZujSYMF34VerkMz6"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    onClick={() => setSummaryOpen(false)}
+                    className="px-3 py-2 rounded-xl text-xs font-semibold text-[#00897B] hover:bg-[#00897B]/5 flex items-center justify-between"
+                  >
+                    <span>Retour de test</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="hidden lg:flex items-center gap-6">
+              <a href="#rencontres" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+                Rencontres
+              </a>
+              <a href="#parcs" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+                Parcs de Rennes
+              </a>
+              <a href="#petsitting" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+                Pet-Sitting
+              </a>
+              <a href="#animal-wellbeing-title" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+                Bien-être animal
+              </a>
+            </div>
           </nav>
           <a
             href="mailto:dogdate@netc.fr"
@@ -513,6 +622,85 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                 </button>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Section Bien-être de l'animal */}
+        <section
+          aria-labelledby="animal-wellbeing-title"
+          className="lg:col-span-12 pt-8 border-t border-zinc-200/80 space-y-6"
+        >
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold text-[#00897B] mb-1.5">
+              Bien-être animal & équilibre maître–chien
+            </p>
+            <h2
+              id="animal-wellbeing-title"
+              className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tracking-tight"
+              style={{ textWrap: 'balance' }}
+            >
+              Prendre soin de son chien profite autant à son équilibre qu’au vôtre.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <article className="bg-white border border-zinc-200/90 rounded-3xl p-6 sm:p-7 space-y-4">
+              <h3 className="font-display text-lg font-bold text-zinc-900">
+                Ce que cela vous procure
+              </h3>
+              <ul className="space-y-3 text-sm text-zinc-600 leading-relaxed">
+                <li>
+                  <strong className="text-zinc-900 font-semibold">
+                    Sérénité lors de vos absences :
+                  </strong>{' '}
+                  profiter d’une soirée, d’un dîner ou d’un déplacement l’esprit
+                  libre en sachant votre chien entre de bonnes mains.
+                </li>
+                <li>
+                  <strong className="text-zinc-900 font-semibold">
+                    Vitalité et lien social :
+                  </strong>{' '}
+                  des sorties régulières dans les parcs rennais qui réduisent le
+                  stress quotidien et favorisent les rencontres bienveillantes.
+                </li>
+                <li>
+                  <strong className="text-zinc-900 font-semibold">
+                    Complicité apaisée à la maison :
+                  </strong>{' '}
+                  retrouver un compagnon détendu et satisfait plutôt qu’agité par
+                  l’ennui ou la solitude.
+                </li>
+              </ul>
+            </article>
+
+            <article className="bg-white border border-zinc-200/90 rounded-3xl p-6 sm:p-7 space-y-4">
+              <h3 className="font-display text-lg font-bold text-zinc-900">
+                Ce que cela procure à l’animal domestiqué
+              </h3>
+              <ul className="space-y-3 text-sm text-zinc-600 leading-relaxed">
+                <li>
+                  <strong className="text-zinc-900 font-semibold">
+                    Réduction de l’anxiété de séparation :
+                  </strong>{' '}
+                  une présence humaine rassurante et le respect de ses routines
+                  pendant vos soirées ou déplacements.
+                </li>
+                <li>
+                  <strong className="text-zinc-900 font-semibold">
+                    Socialisation positive et adaptée :
+                  </strong>{' '}
+                  des interactions choisies selon son gabarit, son âge et son
+                  niveau d’énergie pour renforcer sa confiance.
+                </li>
+                <li>
+                  <strong className="text-zinc-900 font-semibold">
+                    Stimulation physique et mentale :
+                  </strong>{' '}
+                  des balades enrichissantes, de nouveaux repères olfactifs et un
+                  meilleur équilibre comportemental au quotidien.
+                </li>
+              </ul>
+            </article>
           </div>
         </section>
       </main>

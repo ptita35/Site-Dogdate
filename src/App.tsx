@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import {
@@ -9,6 +9,10 @@ import {
   User as UserIcon,
   Shield,
   LogOut,
+  ChevronDown,
+  ListOrdered,
+  ExternalLink,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { ADMIN_EMAIL, auth, db, logFirestoreError, OperationType } from './lib/firebase';
 import {
@@ -44,6 +48,26 @@ function DogDateAppContent() {
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(
     null
   );
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const summaryRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!summaryOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (summaryRef.current && !summaryRef.current.contains(e.target as Node)) {
+        setSummaryOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSummaryOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [summaryOpen]);
 
   useEffect(() => {
     let active = true;
@@ -219,28 +243,123 @@ function DogDateAppContent() {
             <BrandLockup size="sm" />
           </button>
 
-          {/* Zone 2 : Liens de navigation texte épurés */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600">
-            {navItems.map((item) => {
-              const active = space === 'user' && section === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setSpace('user');
-                    setSection(item.id);
-                  }}
-                  className={`py-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'border-[#FF5A5F] text-zinc-900 font-semibold'
-                      : 'border-transparent hover:text-zinc-900'
+          {/* Zone 2 : Sommaire & liens de navigation texte épurés */}
+          <nav className="flex items-center gap-5 text-sm font-medium text-zinc-600">
+            <div className="relative" ref={summaryRef}>
+              <button
+                type="button"
+                aria-expanded={summaryOpen}
+                aria-haspopup="menu"
+                onClick={() => setSummaryOpen((prev) => !prev)}
+                className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  summaryOpen
+                    ? 'border-[#FF5A5F] bg-[#FF5A5F]/5 text-zinc-900'
+                    : 'border-zinc-200 hover:bg-zinc-50 text-zinc-800'
+                }`}
+              >
+                <ListOrdered className="w-3.5 h-3.5 text-[#FF5A5F]" />
+                <span>Sommaire</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    summaryOpen ? 'rotate-180' : ''
                   }`}
+                />
+              </button>
+
+              {summaryOpen && (
+                <div
+                  role="menu"
+                  aria-label="Sommaire de l'application"
+                  className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 bg-white border border-zinc-200 rounded-2xl shadow-lg p-2 z-50 space-y-1"
                 >
-                  {item.label}
-                </button>
-              );
-            })}
+                  <p className="px-3 py-1.5 text-[11px] font-semibold text-zinc-400">
+                    Sommaire DogDate
+                  </p>
+                  {navItems.map((item, idx) => {
+                    const active = space === 'user' && section === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setSpace('user');
+                          setSection(item.id);
+                          setSummaryOpen(false);
+                        }}
+                        className={`w-full px-3 py-2 rounded-xl text-left text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#FF5A5F]/10 text-[#C9383D] font-semibold'
+                            : 'text-zinc-700 hover:bg-zinc-50'
+                        }`}
+                      >
+                        <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                          0{idx + 1}.
+                        </span>
+                        {item.icon}
+                        <span className="truncate">
+                          {item.id === 'petsitting'
+                            ? 'Garde de chien & Soirées'
+                            : item.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  <div className="my-1 border-t border-zinc-100" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setSummaryOpen(false);
+                      openPicker();
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-left text-xs font-medium text-zinc-700 hover:bg-zinc-50 flex items-center justify-between cursor-pointer"
+                  >
+                    <span>Choisir le logo</span>
+                  </button>
+
+                  <a
+                    href="https://forms.gle/mZujSYMF34VerkMz6"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    onClick={() => setSummaryOpen(false)}
+                    className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-[#00897B] hover:bg-[#00897B]/5 flex items-center justify-between"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <MessageSquarePlus className="w-3.5 h-3.5" />
+                      Retour de test
+                    </span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="hidden lg:flex items-center gap-6">
+              {navItems.map((item) => {
+                const active = space === 'user' && section === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setSpace('user');
+                      setSection(item.id);
+                    }}
+                    className={`py-1 border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'border-[#FF5A5F] text-zinc-900 font-semibold'
+                        : 'border-transparent hover:text-zinc-900'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </nav>
 
           {/* Zone 3 : Action principale unique */}
@@ -325,6 +444,7 @@ function DogDateAppContent() {
               <PetSittingView
                 currentUid={firebaseUser.uid}
                 myProfile={myProfile}
+                onOpenConversation={handleOpenConversation}
               />
             )}
             {section === 'profile' && (

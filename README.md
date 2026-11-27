@@ -11,13 +11,14 @@ Interface Web officielle de la communauté **DogDate (Rennes Métropole)**, sync
 3. [Architecture & Stack technique](#-architecture--stack-technique)
 4. [Configuration Firebase & Sécurité](#-configuration-firebase--sécurité)
 5. [Structure du projet](#-structure-du-projet)
-6. [Retours de test & Assistance](#-retours-de-test--assistance)
+6. [Application Android (APK)](#-application-android-apk)
+7. [Retours de test & Assistance](#-retours-de-test--assistance)
 
 ---
 
 ## Présentation
 
-DogDate met en relation les propriétaires de chiens et passionnés canins de **Rennes Métropole** (Thabor, Prairies Saint-Martin, Gayeulles, Beaulieu, Villejean, etc.) pour organiser des balades, échanger en temps réel et s’entraider au quotidien.
+DogDate met en relation les propriétaires de chiens et passionnés canins de **Rennes Métropole** (Thabor, Prairies Saint-Martin, Gayeulles, Beaulieu, Villejean, etc.) pour organiser des balades, favoriser le bien-être de l’animal et du maître, échanger en temps réel et s’entraider au quotidien (y compris pour la garde lors de soirées ou déplacements).
 
 Cette application Web partage en direct les mêmes données que l’application mobile Android et permet de retrouver toute l’expérience communautaire depuis un navigateur.
 
@@ -33,7 +34,7 @@ Cette application Web partage en direct les mêmes données que l’application 
   - Balades collectives (`collective_walks`)
   - Signalements terrain communautaires (`waze_map_reports`)
   - Alertes SOS chien perdu / trouvé (`lost_dog_alerts`)
-- **Pet-Sitting (`pet_sitting_offers`, `pro_appointments`)** : publication d’offres de garde/promenade et prise de rendez-vous.
+- **Garde de chien & Pet-Sitting (`pet_sitting_offers`, `pro_appointments`)** : demandes de garde lors d’absences (soirées, week-ends, déplacements), propositions de garde, filtres dédiés et prise de rendez-vous.
 - **Mon Profil & Assistance (`users`, `support_requests`)** : édition du profil maître et de ses chiens, mode pause, demande de certification Maître, choix/personnalisation du logo de l’application et tickets d’assistance.
 
 ---
@@ -79,6 +80,18 @@ Cette application Web partage en direct les mêmes données que l’application 
 │       └── user/                      # Découverte, Messagerie, Parcs, Pet-Sitting, Compte
 └── README.md
 ```
+
+---
+
+## Application Android (APK)
+
+L’application mobile Android **DogDate** partage la même base Cloud Firestore et la même authentification Firebase que cette interface Web.
+
+Pour distribuer l’APK sur GitHub :
+1. Générez votre APK signé (`app-release.apk` / `dogdate-rennes.apk`) depuis Android Studio (`Build > Build Bundle(s) / APK(s) > Build APK(s)`).
+2. Dans votre dépôt GitHub, ouvrez **Releases > Draft a new release**, créez un tag (ex. `v1.0.0`) et déposez le fichier `.apk` en pièce jointe (méthode recommandée pour les binaires Android).
+3. Remplacez le lien ci-dessous par l’URL de votre release GitHub :
+   - **Télécharger l’APK Android** : *(ajoutez ici le lien vers votre GitHub Release)*
 
 ---
 
