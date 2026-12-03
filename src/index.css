@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
@@ -14,11 +15,75 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: #d4d4d8 transparent;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    scrollbar-color: #3f3f46 transparent;
+  }
+
+  html.dark body {
+    background-color: #09090b;
+    color: #f4f4f5;
+  }
+
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    background-color: #18181b;
+    color: #f4f4f5;
+    border-color: #3f3f46;
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #71717a;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-coral);
+    outline-offset: 2px;
+  }
+}
+
+html.dark .supervisor-surface .bg-white {
+  background-color: #18181b;
+}
+
+html.dark .supervisor-surface [class*="bg-[#FAF9F7]"],
+html.dark .supervisor-surface .bg-zinc-50,
+html.dark .supervisor-surface .bg-zinc-100 {
+  background-color: #27272a;
+}
+
+html.dark .supervisor-surface [class*="border-zinc-200"],
+html.dark .supervisor-surface [class*="border-zinc-100"] {
+  border-color: #3f3f46;
+}
+
+html.dark .supervisor-surface .text-zinc-900,
+html.dark .supervisor-surface .text-zinc-800 {
+  color: #f4f4f5;
+}
+
+html.dark .supervisor-surface .text-zinc-700,
+html.dark .supervisor-surface .text-zinc-600 {
+  color: #d4d4d8;
+}
+
+html.dark .supervisor-surface .text-zinc-500,
+html.dark .supervisor-surface .text-zinc-400 {
+  color: #a1a1aa;
 }
 
 .tabular-nums {
@@ -26,6 +91,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

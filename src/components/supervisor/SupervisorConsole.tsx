@@ -933,7 +933,7 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 supervisor-surface">
       {/* Bannière d'en-tête harmonisée avec l'application DogDate */}
       <div className="bg-white border border-zinc-200/90 rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

@@ -369,23 +369,23 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#00897B] mb-1">
+          <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1">
             Garde ponctuelle lors d’absences, soirées, week-ends & entraide à Rennes
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100">
             Garde de chien & Pet-Sitting
           </h1>
         </div>
       </div>
 
       {statusMsg && (
-        <div className="p-4 rounded-2xl bg-[#00897B]/10 border border-[#00897B]/30 text-sm text-[#00695C] font-medium">
+        <div className="p-4 rounded-2xl bg-[#00897B]/10 border border-[#00897B]/30 text-sm text-[#00695C] dark:text-[#4DB6AC] font-medium">
           {statusMsg}
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-[#C9383D] font-medium">
+        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-[#C9383D] dark:text-[#FF8A8E] font-medium">
           {errorMsg}
         </div>
       )}
@@ -394,16 +394,16 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
         {/* Colonne gauche : Publier une demande d'absence (soirée...) ou proposer ses services */}
         <form
           onSubmit={handlePublishOffer}
-          className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+          className="lg:col-span-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 h-fit"
         >
-          <div className="grid grid-cols-2 gap-1 p-1 bg-zinc-100 rounded-xl">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
             <button
               type="button"
               onClick={() => handleSwitchPublishMode('request_care')}
               className={`min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 publishMode === 'request_care'
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               Je m’absente
@@ -413,8 +413,8 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
               onClick={() => handleSwitchPublishMode('offer_care')}
               className={`min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 publishMode === 'offer_care'
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               Je propose ma garde
@@ -422,12 +422,12 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
           </div>
 
           <div>
-            <h2 className="font-display text-lg font-bold text-zinc-900">
+            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
               {publishMode === 'request_care'
                 ? 'Faire garder mon chien'
                 : 'Proposer de garder un chien'}
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
               {publishMode === 'request_care'
                 ? 'Soirée, restaurant, concert, déplacement ou imprévu : trouvez un membre de confiance.'
                 : 'Indiquez vos créneaux (soirées, week-ends, balades) pour dépanner les propriétaires rennais.'}
@@ -435,13 +435,13 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               {publishMode === 'request_care' ? 'Type d’absence' : 'Prestation'}
             </label>
             <select
               value={serviceType}
               onChange={(e) => setServiceType(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
             >
               {(publishMode === 'request_care'
                 ? ABSENCE_NEED_TYPES
@@ -455,13 +455,13 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               Secteur Rennes
             </label>
             <select
               value={sector}
               onChange={(e) => setSector(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
             >
               {RENNES_SECTORS.map((s) => (
                 <option key={s} value={s}>
@@ -472,7 +472,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               {publishMode === 'request_care'
                 ? 'Date & horaires de votre absence'
                 : 'Disponibilités'}
@@ -488,7 +488,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   ? 'Ex. Samedi soir 19h30 – 01h00'
                   : 'Ex. Soirées en semaine et week-ends'
               }
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
             />
             <div className="flex flex-wrap gap-1.5 mt-2">
               {(publishMode === 'request_care'
@@ -508,7 +508,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   key={preset}
                   type="button"
                   onClick={() => setAvailability(preset)}
-                  className="px-2.5 py-1 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-[11px] font-medium text-zinc-700 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
                 >
                   {preset}
                 </button>
@@ -517,7 +517,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               {publishMode === 'request_care'
                 ? 'Budget ou échange'
                 : 'Tarif indicatif'}
@@ -529,7 +529,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
               value={priceLabel}
               onChange={(e) => setPriceLabel(e.target.value)}
               placeholder="Ex. 15 € / soirée ou Entraide"
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
             />
             <div className="flex flex-wrap gap-1.5 mt-2">
               {['Entraide / échange', '15 € / soirée', '25 € / nuit', '15 € / balade'].map(
@@ -538,7 +538,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                     key={p}
                     type="button"
                     onClick={() => setPriceLabel(p)}
-                    className="px-2.5 py-1 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-[11px] font-medium text-zinc-700 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
                   >
                     {p}
                   </button>
@@ -548,7 +548,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
           </div>
 
           {publishMode === 'offer_care' && (
-            <label className="flex items-center gap-2.5 text-xs font-medium text-zinc-700 cursor-pointer">
+            <label className="flex items-center gap-2.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isPro}
@@ -561,7 +561,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-zinc-700">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                 {publishMode === 'request_care'
                   ? 'Votre chien & consignes de garde'
                   : 'Présentation'}
@@ -570,7 +570,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 <button
                   type="button"
                   onClick={handlePrefillDogDescription}
-                  className="text-[11px] font-semibold text-[#00897B] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-semibold text-[#00897B] dark:text-[#4DB6AC] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3" />
                   Pré-remplir
@@ -588,7 +588,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   ? 'Race, caractère de votre chien, heure de sortie souhaitée, garde chez vous ou chez le pet-sitter…'
                   : 'Expérience avec les chiens, présence à domicile en soirée, logement (jardin, appartement)…'
               }
-              className="w-full p-3 rounded-xl border border-zinc-200 text-sm"
+              className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
             />
           </div>
 
@@ -615,15 +615,15 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
         {/* Colonne droite : Annonces et rendez-vous */}
         <div className="lg:col-span-8 space-y-6">
           <section className="space-y-4">
-            <div className="bg-white border border-zinc-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-zinc-100 rounded-xl w-fit">
+            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl w-fit">
                 <button
                   type="button"
                   onClick={() => setFeedFilter('all')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                     feedFilter === 'all'
-                      ? 'bg-white text-zinc-900 shadow-sm'
-                      : 'text-zinc-600'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-400'
                   }`}
                 >
                   Tout ({offers.length})
@@ -633,8 +633,8 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   onClick={() => setFeedFilter('sitters')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                     feedFilter === 'sitters'
-                      ? 'bg-white text-zinc-900 shadow-sm'
-                      : 'text-zinc-600'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-400'
                   }`}
                 >
                   Gardiens dispos ({sittersCount})
@@ -644,8 +644,8 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   onClick={() => setFeedFilter('absences')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
                     feedFilter === 'absences'
-                      ? 'bg-white text-zinc-900 shadow-sm'
-                      : 'text-zinc-600'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-400'
                   }`}
                 >
                   Absences & Soirées ({absencesCount})
@@ -656,7 +656,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 <select
                   value={sectorFilter}
                   onChange={(e) => setSectorFilter(e.target.value)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 text-xs bg-white"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
                 >
                   <option value="ALL">Tous secteurs Rennes</option>
                   {RENNES_SECTORS.map((s) => (
@@ -666,7 +666,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   ))}
                 </select>
 
-                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 cursor-pointer whitespace-nowrap">
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={eveningsOnly}
@@ -679,7 +679,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
             </div>
 
             {filteredOffers.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 Aucune annonce de garde ne correspond à ces filtres pour le moment.
               </div>
             ) : (
@@ -689,13 +689,15 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 return (
                   <article
                     key={offer.id}
-                    className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                         <span
                           className={`font-semibold ${
-                            isNeed ? 'text-[#FF5A5F]' : 'text-[#00897B]'
+                            isNeed
+                              ? 'text-[#FF5A5F] dark:text-[#FF8A8E]'
+                              : 'text-[#00897B] dark:text-[#4DB6AC]'
                           }`}
                         >
                           {isNeed
@@ -707,18 +709,18 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                         <span aria-hidden="true">·</span>
                         <span>{offer.sector}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-zinc-900 tabular-nums">
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                           {offer.priceLabel}
                         </span>
                       </div>
-                      <h3 className="font-display text-lg font-bold text-zinc-900">
+                      <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                         {offer.serviceType} — {offer.providerName}
                       </h3>
-                      <p className="text-sm text-zinc-600">{offer.description}</p>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-300">{offer.description}</p>
                       {offer.availability && (
-                        <p className="text-xs text-zinc-500">
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
                           {isNeed ? 'Créneau d’absence : ' : 'Disponibilités : '}
-                          <strong className="font-medium text-zinc-700">
+                          <strong className="font-medium text-zinc-700 dark:text-zinc-200">
                             {offer.availability}
                           </strong>
                         </p>
@@ -736,7 +738,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                                 offer.providerName
                               )
                             }
-                            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                            className="min-h-[42px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             Discuter
@@ -763,7 +765,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleDeleteOffer(offer.id)}
-                          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 hover:border-[#FF5A5F] text-xs font-semibold text-zinc-600 hover:text-[#C9383D] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#FF5A5F] text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-[#C9383D] dark:hover:text-[#FF8A8E] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           Retirer
@@ -777,11 +779,11 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
           </section>
 
           <section className="space-y-3">
-            <h2 className="font-display text-lg font-bold text-zinc-900">
+            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
               Mes gardes & rendez-vous ({appointments.length})
             </h2>
             {appointments.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-2xl p-6 text-center text-sm text-zinc-500">
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 Vous n’avez aucune demande de garde en cours.
               </div>
             ) : (
@@ -792,11 +794,11 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 return (
                   <div
                     key={appt.id}
-                    className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                        <span className="font-semibold text-zinc-900">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                           {appt.status === 'pending'
                             ? 'En attente'
                             : appt.status === 'confirmed'
@@ -815,10 +817,10 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                           )}
                         </span>
                       </div>
-                      <p className="text-sm font-semibold text-zinc-900">
+                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         {appt.offerTitle}
                       </p>
-                      <p className="text-xs text-zinc-600">
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
                         {isProvider
                           ? `Contact de ${appt.clientName}`
                           : `Annonce de ${appt.providerName}`}
@@ -830,7 +832,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleOpenChat(partnerUid, partnerName)}
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-700 inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1 cursor-pointer"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         Message
@@ -853,7 +855,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                             onClick={() =>
                               void handleUpdateAppointment(appt.id, 'cancelled')
                             }
-                            className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 inline-flex items-center gap-1 cursor-pointer"
+                            className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1 cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" />
                             Refuser
@@ -866,7 +868,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                           onClick={() =>
                             void handleUpdateAppointment(appt.id, 'completed')
                           }
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-800 cursor-pointer"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 cursor-pointer"
                         >
                           Marquer terminé
                         </button>
@@ -877,18 +879,18 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
               })
             )}
           </section>
-          <section className="bg-white border border-zinc-200 rounded-2xl p-5 sm:p-6 space-y-4">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4">
             <div>
-              <p className="text-xs font-semibold text-[#00897B] mb-1">
+              <p className="text-xs font-semibold text-[#00897B] dark:text-[#4DB6AC] mb-1">
                 Bien-être animal lors de vos absences
               </p>
-              <h2 className="font-display text-lg font-bold text-zinc-900">
+              <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                 Pourquoi confier votre chien pendant vos soirées et déplacements
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-zinc-100 text-xs sm:text-sm text-zinc-600 leading-relaxed">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-zinc-100 dark:border-zinc-800 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
               <div className="space-y-1.5">
-                <h3 className="font-semibold text-zinc-900">
+                <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
                   Ce que cela vous procure
                 </h3>
                 <p>
@@ -898,7 +900,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 </p>
               </div>
               <div className="space-y-1.5">
-                <h3 className="font-semibold text-zinc-900">
+                <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
                   Ce que cela procure à l’animal domestiqué
                 </h3>
                 <p>
@@ -914,19 +916,19 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
       {/* Modale réservation ou proposition de garde */}
       {bookingOffer && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-zinc-200 shadow-lg">
-            <h3 className="font-display text-xl font-bold text-zinc-900 mb-1">
+          <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 border border-zinc-200 dark:border-zinc-800 shadow-lg">
+            <h3 className="font-display text-xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">
               {isAbsenceRequest(bookingOffer.serviceType)
                 ? `Proposer de garder le chien de ${bookingOffer.providerName}`
                 : `Réserver une garde avec ${bookingOffer.providerName}`}
             </h3>
-            <p className="text-xs text-zinc-500 mb-4">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
               {bookingOffer.serviceType} · {bookingOffer.sector} ·{' '}
               {bookingOffer.priceLabel}
             </p>
             <form onSubmit={handleBookOffer} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                   Date et heure de début souhaitées
                 </label>
                 <input
@@ -934,20 +936,20 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   required
                   value={bookingDate}
                   onChange={(e) => setBookingDate(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
                 />
               </div>
 
               {!isAbsenceRequest(bookingOffer.serviceType) && (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                       Occasion de votre absence
                     </label>
                     <select
                       value={bookingOccasion}
                       onChange={(e) => setBookingOccasion(e.target.value)}
-                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                      className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
                     >
                       <option value="Soirée / sortie">Soirée / sortie</option>
                       <option value="Week-end / déplacement">
@@ -964,13 +966,13 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
 
                   {(myProfile?.dogs || []).length > 0 && (
                     <div>
-                      <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                      <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                         Chien à garder
                       </label>
                       <select
                         value={bookingDogName}
                         onChange={(e) => setBookingDogName(e.target.value)}
-                        className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                        className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
                       >
                         {myProfile!.dogs.map((d) => (
                           <option key={d.id} value={d.name}>
@@ -984,7 +986,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                   {isAbsenceRequest(bookingOffer.serviceType)
                     ? 'Votre message pour le propriétaire'
                     : 'Consignes pour le pet-sitter'}
@@ -999,7 +1001,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                       ? 'Présentez votre expérience, votre logement et confirmez votre disponibilité sur ce créneau…'
                       : 'Heure de retour prévue, habitudes du chien, repas ou sortie du soir…'
                   }
-                  className="w-full p-3 rounded-xl border border-zinc-200 text-sm"
+                  className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
                 />
               </div>
 
@@ -1007,7 +1009,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setBookingOffer(null)}
-                  className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer"
                 >
                   Annuler
                 </button>

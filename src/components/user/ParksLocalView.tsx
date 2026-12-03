@@ -336,21 +336,21 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
   return (
     <div className="space-y-6">
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-[#C9383D] font-medium">
+        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-[#C9383D] dark:text-[#FF8A8E] font-medium">
           {errorMsg}
         </div>
       )}
       {/* Annonces officielles */}
       {announcements.length > 0 && (
-        <div className="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-2">
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-2">
           {announcements.slice(0, 2).map((ann) => (
             <div key={ann.id} className="flex items-start gap-3">
-              <Megaphone className="w-4 h-4 text-[#00897B] mt-0.5 shrink-0" />
+              <Megaphone className="w-4 h-4 text-[#00897B] dark:text-[#4DB6AC] mt-0.5 shrink-0" />
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-zinc-900">
+                <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   {ann.title}
                 </p>
-                <p className="text-xs text-zinc-600 leading-relaxed">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                   {ann.message}
                 </p>
               </div>
@@ -360,27 +360,29 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
       )}
 
       {/* Hero visuel des parcs rennais */}
-      <div className="bg-white border border-zinc-200 rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
           <div>
-            <p className="text-xs font-medium text-[#00897B] mb-1.5">
+            <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1.5">
               Vie locale canine · Rennes Métropole
             </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 mb-2">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
               Parcs, balades collectives et vigilance terrain
             </h1>
-            <p className="text-sm text-zinc-600 leading-relaxed">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
               Signalez votre présence dans les parcs rennais, organisez des sorties en groupe,
               partagez les alertes terrain et mobilisez la communauté en cas de chien perdu.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-zinc-100 rounded-xl w-fit">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl w-fit">
             <button
               type="button"
               onClick={() => setSubTab('checkins')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'checkins' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                subTab === 'checkins'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               Parcs en direct ({checkins.length})
@@ -389,7 +391,9 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               type="button"
               onClick={() => setSubTab('walks')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'walks' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                subTab === 'walks'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               Balades collectives ({walks.length})
@@ -398,7 +402,9 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               type="button"
               onClick={() => setSubTab('reports')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'reports' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                subTab === 'reports'
+                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               Alertes terrain ({reports.length})
@@ -407,7 +413,9 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               type="button"
               onClick={() => setSubTab('lost')}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'lost' ? 'bg-white text-[#FF5A5F] shadow-sm' : 'text-zinc-600 hover:text-zinc-900'
+                subTab === 'lost'
+                  ? 'bg-white dark:bg-zinc-900 text-[#FF5A5F] shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
               SOS Chien perdu ({lostAlerts.filter((a) => a.status === 'active').length})
@@ -430,19 +438,19 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCheckin}
-            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+            className="lg:col-span-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 h-fit"
           >
-            <h2 className="font-display text-lg font-bold text-zinc-900">
+            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
               Signaler ma présence au parc
             </h2>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Parc ou espace vert
               </label>
               <select
                 value={checkinPark}
                 onChange={(e) => setCheckinPark(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
               >
                 {RENNES_PARKS.map((p) => (
                   <option key={p.name} value={p.name}>
@@ -452,7 +460,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Note rapide (optionnel)
               </label>
               <input
@@ -461,7 +469,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={checkinNote}
                 onChange={(e) => setCheckinNote(e.target.value)}
                 placeholder="Ex. Près de l’entrée est pendant 45 min"
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <button
@@ -475,44 +483,97 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
           </form>
 
           <div className="lg:col-span-8 space-y-3">
+            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                  Affluence en direct par parc (cliquez pour sélectionner)
+                </p>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                  {checkins.length} actif{checkins.length > 1 ? 's' : ''}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {RENNES_PARKS.map((park) => {
+                  const count = checkins.filter((c) => c.parkName === park.name).length;
+                  const isSelected = checkinPark === park.name;
+                  return (
+                    <button
+                      key={park.name}
+                      type="button"
+                      onClick={() => setCheckinPark(park.name)}
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                        isSelected
+                          ? 'border-[#00897B] bg-[#00897B]/10 text-[#00695C] dark:text-[#4DB6AC] font-semibold'
+                          : 'border-zinc-200 dark:border-zinc-700 bg-[#FAF9F7] dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700'
+                      }`}
+                    >
+                      <span>{park.name}</span>
+                      {count > 0 && (
+                        <span className="text-[11px] font-bold text-[#00897B] dark:text-[#4DB6AC] tabular-nums">
+                          · {count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {checkins.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 Aucun check-in actif en ce moment. Soyez le premier à indiquer votre balade à Rennes !
               </div>
             ) : (
-              checkins.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 mb-1">
-                      <span className="font-semibold text-[#00897B]">{item.parkName}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{item.sector}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">
-                        {formatDateFr(item.createdAt, 'time', '')}
-                      </span>
+              checkins.map((item) => {
+                const isMine = item.uid === currentUid;
+                return (
+                  <div
+                    key={item.id}
+                    className={`bg-white dark:bg-zinc-900 border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      isMine
+                        ? 'border-[#00897B]/50 bg-[#00897B]/[0.03] dark:bg-[#00897B]/10'
+                        : 'border-zinc-200 dark:border-zinc-800'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1">
+                        <span className="font-semibold text-[#00897B] dark:text-[#4DB6AC]">
+                          {item.parkName}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{item.sector}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">
+                          {formatDateFr(item.createdAt, 'time', '')}
+                        </span>
+                        {isMine && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-semibold text-[#00897B] dark:text-[#4DB6AC]">
+                              Votre présence
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                        {item.displayName} avec {item.dogName}
+                      </p>
+                      {item.note && (
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">{item.note}</p>
+                      )}
                     </div>
-                    <p className="text-sm font-semibold text-zinc-900">
-                      {item.displayName} avec {item.dogName}
-                    </p>
-                    {item.note && (
-                      <p className="text-xs text-zinc-600 mt-1">{item.note}</p>
+                    {isMine && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCheckout(item.id)}
+                        className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer whitespace-nowrap self-start sm:self-center"
+                      >
+                        Terminer ma présence
+                      </button>
                     )}
                   </div>
-                  {item.uid === currentUid && (
-                    <button
-                      type="button"
-                      onClick={() => void handleCheckout(item.id)}
-                      className="px-3.5 py-2 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-700 cursor-pointer whitespace-nowrap self-start sm:self-center"
-                    >
-                      Terminer ma présence
-                    </button>
-                  )}
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -522,13 +583,13 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCreateWalk}
-            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+            className="lg:col-span-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 h-fit"
           >
-            <h2 className="font-display text-lg font-bold text-zinc-900">
+            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
               Proposer une balade collective
             </h2>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Titre de la sortie
               </label>
               <input
@@ -538,17 +599,17 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={walkTitle}
                 onChange={(e) => setWalkTitle(e.target.value)}
                 placeholder="Ex. Balade sociabilisation chiots & doux"
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Lieu de rendez-vous
               </label>
               <select
                 value={walkPark}
                 onChange={(e) => setWalkPark(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
               >
                 {RENNES_PARKS.map((p) => (
                   <option key={p.name} value={p.name}>
@@ -559,7 +620,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                   Date et heure
                 </label>
                 <input
@@ -567,11 +628,11 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                   required
                   value={walkDate}
                   onChange={(e) => setWalkDate(e.target.value)}
-                  className="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-zinc-200 text-xs"
+                  className="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                   Places max
                 </label>
                 <input
@@ -580,12 +641,12 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                   max={30}
                   value={walkMax}
                   onChange={(e) => setWalkMax(Number(e.target.value))}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm tabular-nums"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm tabular-nums"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Consignes (laisse, rythme, niveau)
               </label>
               <textarea
@@ -594,7 +655,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={walkDesc}
                 onChange={(e) => setWalkDesc(e.target.value)}
                 placeholder="Précisez le point exact de rencontre et les chiens bienvenus…"
-                className="w-full p-3 rounded-xl border border-zinc-200 text-sm"
+                className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <button
@@ -609,7 +670,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
 
           <div className="lg:col-span-8 space-y-4">
             {walks.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 Aucune balade collective planifiée pour l’instant. Créez le prochain rendez-vous rennais !
               </div>
             ) : (
@@ -620,11 +681,13 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 return (
                   <article
                     key={walk.id}
-                    className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                        <span className="font-semibold text-[#00897B]">{walk.parkName}</span>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="font-semibold text-[#00897B] dark:text-[#4DB6AC]">
+                          {walk.parkName}
+                        </span>
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
                           <Calendar className="w-3.5 h-3.5" />
@@ -638,11 +701,11 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                           {participants.length}/{walk.maxParticipants}
                         </span>
                       </div>
-                      <h3 className="font-display text-lg font-bold text-zinc-900">
+                      <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                         {walk.title}
                       </h3>
-                      <p className="text-sm text-zinc-600">{walk.description}</p>
-                      <p className="text-xs text-zinc-400">
+                      <p className="text-sm text-zinc-600 dark:text-zinc-300">{walk.description}</p>
+                      <p className="text-xs text-zinc-400 dark:text-zinc-500">
                         Organisée par {walk.organizerName}
                       </p>
                     </div>
@@ -652,9 +715,9 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                       onClick={() => void handleToggleWalk(walk)}
                       className={`min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         joined
-                          ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-800'
+                          ? 'bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200'
                           : full
-                            ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed'
+                            ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed'
                             : 'bg-[#00897B] hover:bg-[#007569] text-white'
                       }`}
                     >
@@ -672,19 +735,19 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCreateReport}
-            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+            className="lg:col-span-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 h-fit"
           >
-            <h2 className="font-display text-lg font-bold text-zinc-900">
+            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
               Signaler un danger ou info terrain
             </h2>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Type de signalement
               </label>
               <select
                 value={repCategory}
                 onChange={(e) => setRepCategory(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
               >
                 <option value="Chenilles processionnaires">Chenilles processionnaires</option>
                 <option value="Verre brisé / déchet dangereux">Verre brisé / déchet dangereux</option>
@@ -695,7 +758,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Parc ou rue à Rennes
               </label>
               <input
@@ -704,11 +767,11 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 maxLength={140}
                 value={repPlace}
                 onChange={(e) => setRepPlace(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Niveau de vigilance
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -720,9 +783,9 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                     className={`min-h-[38px] rounded-xl border text-xs font-semibold cursor-pointer ${
                       repSeverity === lvl
                         ? lvl === 'danger'
-                          ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#C9383D]'
-                          : 'border-[#00897B] bg-[#00897B]/10 text-[#00695C]'
-                        : 'border-zinc-200 text-zinc-600'
+                          ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#C9383D] dark:text-[#FF8A8E]'
+                          : 'border-[#00897B] bg-[#00897B]/10 text-[#00695C] dark:text-[#4DB6AC]'
+                        : 'border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400'
                     }`}
                   >
                     {lvl === 'info' ? 'Info' : lvl === 'attention' ? 'Attention' : 'Danger'}
@@ -731,7 +794,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Précisions
               </label>
               <textarea
@@ -741,7 +804,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={repDesc}
                 onChange={(e) => setRepDesc(e.target.value)}
                 placeholder="Ex. Sous les pins côté nord, zone à contourner…"
-                className="w-full p-3 rounded-xl border border-zinc-200 text-sm"
+                className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <button
@@ -755,7 +818,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
 
           <div className="lg:col-span-8 space-y-3">
             {reports.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 Aucun incident actif signalé dans les parcs rennais.
               </div>
             ) : (
@@ -764,13 +827,15 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 return (
                   <div
                     key={rep.id}
-                    className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                         <span
                           className={`font-semibold ${
-                            rep.severity === 'danger' ? 'text-[#C9383D]' : 'text-[#00897B]'
+                            rep.severity === 'danger'
+                              ? 'text-[#C9383D] dark:text-[#FF8A8E]'
+                              : 'text-[#00897B] dark:text-[#4DB6AC]'
                           }`}
                         >
                           {rep.severity === 'danger'
@@ -786,10 +851,10 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                           {rep.confirmations || 1} confirmation(s)
                         </span>
                       </div>
-                      <h3 className="font-semibold text-sm text-zinc-900">
+                      <h3 className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
                         {rep.category}
                       </h3>
-                      <p className="text-sm text-zinc-600">{rep.description}</p>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-300">{rep.description}</p>
                     </div>
                     <button
                       type="button"
@@ -797,11 +862,11 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                       onClick={() => void handleConfirmReport(rep)}
                       className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                         alreadyConfirmed
-                          ? 'border-zinc-200 bg-zinc-50 text-zinc-400 cursor-default'
-                          : 'border-zinc-200 hover:border-[#00897B] text-zinc-800'
+                          ? 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/60 text-zinc-400 dark:text-zinc-500 cursor-default'
+                          : 'border-zinc-200 dark:border-zinc-700 hover:border-[#00897B] text-zinc-800 dark:text-zinc-200'
                       }`}
                     >
-                      <CheckCircle2 className="w-4 h-4 text-[#00897B]" />
+                      <CheckCircle2 className="w-4 h-4 text-[#00897B] dark:text-[#4DB6AC]" />
                       {alreadyConfirmed ? 'Confirmé' : 'Toujours présent'}
                     </button>
                   </div>
@@ -816,13 +881,13 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCreateLostAlert}
-            className="lg:col-span-4 bg-white border border-zinc-200 rounded-2xl p-5 space-y-4 h-fit"
+            className="lg:col-span-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 h-fit"
           >
-            <h2 className="font-display text-lg font-bold text-[#C9383D]">
+            <h2 className="font-display text-lg font-bold text-[#C9383D] dark:text-[#FF8A8E]">
               Diffuser une alerte SOS Chien perdu
             </h2>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Prénom du chien
               </label>
               <input
@@ -831,11 +896,11 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 maxLength={60}
                 value={sosDog}
                 onChange={(e) => setSosDog(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Race / signes distinctifs
               </label>
               <input
@@ -844,17 +909,17 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={sosBreed}
                 onChange={(e) => setSosBreed(e.target.value)}
                 placeholder="Ex. Beagle tricolore, collier rouge"
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Secteur Rennes
               </label>
               <select
                 value={sosSector}
                 onChange={(e) => setSosSector(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
               >
                 {RENNES_SECTORS.map((s) => (
                   <option key={s} value={s}>
@@ -864,7 +929,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Dernier lieu vu
               </label>
               <input
@@ -874,11 +939,11 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={sosPlace}
                 onChange={(e) => setSosPlace(e.target.value)}
                 placeholder="Ex. Mail François Mitterrand vers 17h30"
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Précisions & moyen de contact
               </label>
               <textarea
@@ -887,7 +952,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={sosDesc}
                 onChange={(e) => setSosDesc(e.target.value)}
                 placeholder="Comportement (craintif ?), consigne en cas de repérage…"
-                className="w-full p-3 rounded-xl border border-zinc-200 text-sm mb-2"
+                className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm mb-2"
               />
               <input
                 type="text"
@@ -895,7 +960,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                 value={sosContact}
                 onChange={(e) => setSosContact(e.target.value)}
                 placeholder="Contact rapide (messagerie DogDate ou téléphone)"
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
             <button
@@ -910,20 +975,22 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
 
           <div className="lg:col-span-8 space-y-3">
             {lostAlerts.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-2xl p-8 text-center text-sm text-zinc-500">
+              <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
                 Aucune alerte chien perdu en cours sur Rennes Métropole.
               </div>
             ) : (
               lostAlerts.map((alert) => (
                 <article
                   key={alert.id}
-                  className="bg-white border border-zinc-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                       <span
                         className={`font-semibold ${
-                          alert.status === 'active' ? 'text-[#C9383D]' : 'text-[#00897B]'
+                          alert.status === 'active'
+                            ? 'text-[#C9383D] dark:text-[#FF8A8E]'
+                            : 'text-[#00897B] dark:text-[#4DB6AC]'
                         }`}
                       >
                         {alert.status === 'active'
@@ -937,14 +1004,14 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                       <span aria-hidden="true">·</span>
                       <span>{alert.lastSeenPlace}</span>
                     </div>
-                    <h3 className="font-display text-lg font-bold text-zinc-900">
+                    <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                       {alert.dogName} {alert.breed ? `(${alert.breed})` : ''}
                     </h3>
                     {alert.description && (
-                      <p className="text-sm text-zinc-600">{alert.description}</p>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-300">{alert.description}</p>
                     )}
                     {alert.contactNote && (
-                      <p className="text-xs font-medium text-zinc-800">
+                      <p className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
                         Contact : {alert.contactNote}
                       </p>
                     )}

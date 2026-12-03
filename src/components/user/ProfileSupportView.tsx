@@ -21,8 +21,13 @@ import {
   Mail,
   ExternalLink,
   MessageSquarePlus,
+  HelpCircle,
+  ChevronDown,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { useBrandLogo } from '../../contexts/LogoContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import { BrandMark } from '../BrandLogo';
 import {
   auth,
@@ -61,6 +66,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
   myProfile,
 }) => {
   const { openPicker } = useBrandLogo();
+  const { isDark, toggleTheme } = useTheme();
   const [displayName, setDisplayName] = useState(
     myProfile?.displayName || firebaseUser.displayName || ''
   );
@@ -90,13 +96,16 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
     myProfile?.certificationProofRef || ''
   );
 
-  // Nouveau chien
+  // Nouveau chien (aligné avec les champs complets de l'application)
   const [newDogName, setNewDogName] = useState('');
   const [newDogBreed, setNewDogBreed] = useState('');
   const [newDogAge, setNewDogAge] = useState(2);
   const [newDogSize, setNewDogSize] = useState<DogSize>('Moyen');
   const [newDogEnergy, setNewDogEnergy] = useState<DogEnergy>('Énergique');
   const [newDogTemperament, setNewDogTemperament] = useState('');
+  const [newDogVaccinated, setNewDogVaccinated] = useState(true);
+  const [newDogNeutered, setNewDogNeutered] = useState(false);
+  const [newDogPhotoUrl, setNewDogPhotoUrl] = useState('');
 
   // Support tickets
   const [tickets, setTickets] = useState<SupportRequest[]>([]);
@@ -108,6 +117,45 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  const FAQ_ITEMS = [
+    {
+      question: 'Comment fonctionnent les rencontres, le Super Like et l’onglet « Vous ont liké » ?',
+      answer:
+        'En mode Découverte, le score de compatibilité prend en compte votre secteur à Rennes, la présence d’un compagnon ainsi que le gabarit et le niveau d’énergie de vos chiens. Vous pouvez passer sur l’onglet « Vous ont liké » pour retrouver directement les membres qui apprécient déjà votre profil. En cas de Like réciproque ou de Super Like, la conversation s’ouvre automatiquement dans la messagerie.',
+    },
+    {
+      question: 'Puis-je utiliser DogDate si je n’ai pas de chien ?',
+      answer:
+        'Oui, tout à fait. Décochez simplement « J’ai un ou plusieurs chiens » dans votre profil ci-dessus : vous apparaîtrez comme passionné des chiens et pourrez rejoindre des balades collectives ou proposer votre aide pour des gardes ponctuelles.',
+    },
+    {
+      question: 'Quelles informations puis-je afficher sur la fiche de mon chien ?',
+      answer:
+        'Tout comme dans l’application mobile, chaque fiche chien permet d’indiquer le prénom, la race, l’âge, le gabarit, le niveau d’énergie, le tempérament (sociable, joueur, calme…), la photo ainsi que les mentions Vacciné et Stérilisé visibles sur votre carte Découverte.',
+    },
+    {
+      question: 'Comment fonctionne la garde de chien lors d’une soirée ou d’une absence ?',
+      answer:
+        'Dans l’onglet Pet-Sitting, vous pouvez soit publier un besoin de garde si vous vous absentez (soirée, week-end, déplacement), soit proposer votre disponibilité comme garde de confiance. Contactez ensuite directement la personne via la messagerie pour organiser une première rencontre en parc.',
+    },
+    {
+      question: 'À quoi servent les onglets Parcs en direct, Alertes terrain et SOS Chien perdu ?',
+      answer:
+        'L’espace Parcs & Vie locale permet d’indiquer votre présence en temps réel dans les parcs rennais (Thabor, Prairies Saint-Martin, Gayeulles…), d’organiser des balades en groupe, de prévenir la communauté en cas de danger sur un chemin et de diffuser immédiatement une alerte SOS si un chien s’égare.',
+    },
+    {
+      question: 'Mes coordonnées personnelles sont-elles visibles des autres membres ?',
+      answer:
+        'Non. Votre adresse e-mail, votre numéro de téléphone et vos références de certification (I-CAD ou attestation) restent strictement privés dans votre compte et ne sont jamais copiés sur votre fiche publique de rencontre.',
+    },
+    {
+      question: 'Comment activer le mode sombre ou mettre mon profil en pause ?',
+      answer:
+        'Vous pouvez basculer entre le mode clair et le mode sombre à tout moment depuis l’icône lune/soleil de la barre supérieure, le menu Sommaire ou la carte « Mode sombre / Mode clair » sur cette page. Pour masquer temporairement votre profil en Découverte, cliquez sur « Mettre mon profil en pause » ci-dessus.',
+    },
+  ];
 
   useEffect(() => {
     if (!myProfile) return;
@@ -145,6 +193,46 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
     return () => unsub();
   }, [firebaseUser.uid]);
 
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setConfirmDelete(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmDelete]);
+
+  const LOCAL_AVATAR_PRESETS = [
+    {
+      label: 'Berger Australien',
+      url: '/src/assets/images/dog_avatar_aussie_1795694921350.jpg',
+    },
+    {
+      label: 'Bouledogue Français',
+      url: '/src/assets/images/dog_avatar_frenchy_1795694922633.jpg',
+    },
+    {
+      label: 'Golden Retriever',
+      url: '/src/assets/images/dog_avatar_golden_1795694922106.jpg',
+    },
+  ];
+
+  const completionSteps = [
+    { label: 'Prénom / Pseudo', done: displayName.trim().length >= 2 },
+    { label: 'Âge & Secteur', done: Boolean(age >= 18 && sector) },
+    { label: 'Présentation', done: bio.trim().length >= 10 },
+    { label: 'Photo', done: photoUrl.trim().length > 0 },
+    {
+      label: hasDog ? 'Fiche chien' : 'Préférence animale',
+      done: !hasDog || dogs.length > 0,
+    },
+  ];
+  const completedCount = completionSteps.filter((s) => s.done).length;
+  const completionPct = Math.round((completedCount / completionSteps.length) * 100);
+  const missingSteps = completionSteps.filter((s) => !s.done).map((s) => s.label);
+
   const handleSaveProfile = async (
     e?: React.FormEvent,
     overridePaused?: boolean,
@@ -163,7 +251,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
           await signOut(auth);
           setErrorMsg(
             phoneBan.reason ||
-              'Ce numéro de téléphone est suspendu. Contact : dogdate@netc.fr.'
+              'Ce numéro de téléphone est suspendu. Contactez dogdate@netc.fr.'
           );
           setSaving(false);
           return;
@@ -173,6 +261,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
       // Inclure automatiquement un chien saisi dans le formulaire même sans clic préalable sur "Ajouter"
       let finalDogs = [...dogs];
       if (newDogName.trim()) {
+        const trimmedDogPhoto = newDogPhotoUrl.trim().slice(0, 1000);
         const pendingDog: DogProfile = {
           id: `dog_${Date.now()}`,
           name: newDogName.trim().slice(0, 60),
@@ -181,14 +270,18 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
           size: newDogSize,
           energy: newDogEnergy,
           temperament: newDogTemperament.trim().slice(0, 200),
-          vaccinated: true,
-          neutered: false,
+          vaccinated: newDogVaccinated,
+          neutered: newDogNeutered,
+          ...(trimmedDogPhoto ? { photoUrl: trimmedDogPhoto } : {}),
         };
         finalDogs = [...finalDogs, pendingDog];
         setDogs(finalDogs);
         setNewDogName('');
         setNewDogBreed('');
         setNewDogTemperament('');
+        setNewDogVaccinated(true);
+        setNewDogNeutered(false);
+        setNewDogPhotoUrl('');
       }
 
       const nextPaused =
@@ -252,6 +345,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
 
   const handleAddDog = () => {
     if (!newDogName.trim()) return;
+    const trimmedDogPhoto = newDogPhotoUrl.trim().slice(0, 1000);
     const added: DogProfile = {
       id: `dog_${Date.now()}`,
       name: newDogName.trim().slice(0, 60),
@@ -260,14 +354,27 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
       size: newDogSize,
       energy: newDogEnergy,
       temperament: newDogTemperament.trim().slice(0, 200),
-      vaccinated: true,
-      neutered: false,
+      vaccinated: newDogVaccinated,
+      neutered: newDogNeutered,
+      ...(trimmedDogPhoto ? { photoUrl: trimmedDogPhoto } : {}),
     };
     setDogs((prev) => [...prev, added]);
     setHasDog(true);
     setNewDogName('');
     setNewDogBreed('');
     setNewDogTemperament('');
+    setNewDogVaccinated(true);
+    setNewDogNeutered(false);
+    setNewDogPhotoUrl('');
+  };
+
+  const handleToggleDogFlag = (
+    id: string,
+    field: 'vaccinated' | 'neutered'
+  ) => {
+    setDogs((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, [field]: !d[field] } : d))
+    );
   };
 
   const handleRemoveDog = (id: string) => {
@@ -334,10 +441,10 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#00897B] mb-1">
+          <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1">
             Coordonnées strictement privées dans votre compte · Profil public séparé
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100">
             Mon Profil & Assistance
           </h1>
         </div>
@@ -351,8 +458,8 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
           }}
           className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
             isPaused
-              ? 'border-[#00897B] bg-[#00897B]/10 text-[#00695C]'
-              : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+              ? 'border-[#00897B] bg-[#00897B]/10 text-[#00695C] dark:text-[#4DB6AC]'
+              : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800'
           }`}
         >
           {isPaused ? (
@@ -370,12 +477,12 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
       </div>
 
       {statusMsg && (
-        <div className="p-4 rounded-2xl bg-[#00897B]/10 border border-[#00897B]/30 text-sm text-[#00695C] font-medium">
+        <div className="p-4 rounded-2xl bg-[#00897B]/10 border border-[#00897B]/30 text-sm text-[#00695C] dark:text-[#4DB6AC] font-medium">
           {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-[#C9383D] font-medium">
+        <div className="p-4 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-[#C9383D] dark:text-[#FF8A8E] font-medium">
           {errorMsg}
         </div>
       )}
@@ -384,23 +491,45 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
         {/* Formulaire Profil Maître + Chiens */}
         <form
           onSubmit={(e) => void handleSaveProfile(e)}
-          className="lg:col-span-7 bg-white border border-zinc-200 rounded-2xl p-6 space-y-6"
+          className="lg:col-span-7 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-6"
         >
-          <div className="flex items-center justify-between border-b border-zinc-100 pb-4">
-            <h2 className="font-display text-xl font-bold text-zinc-900">
+          <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4">
+            <h2 className="font-display text-xl font-bold text-zinc-900 dark:text-zinc-100">
               Informations Maître
             </h2>
             {myProfile?.certifiedMaster && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00897B]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-[#4DB6AC]">
                 <ShieldCheck className="w-4 h-4" />
                 Maître certifié
               </span>
             )}
           </div>
 
+          <div className="p-3.5 rounded-xl bg-[#FAF9F7] dark:bg-zinc-800/70 border border-zinc-200/80 dark:border-zinc-700/80 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                Complétude du profil
+              </span>
+              <span className="font-bold text-[#00897B] dark:text-[#4DB6AC] tabular-nums">
+                {completionPct} %
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-zinc-200 dark:bg-zinc-700 overflow-hidden">
+              <div
+                className="h-full bg-[#00897B] transition-all duration-300"
+                style={{ width: `${completionPct}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              {missingSteps.length === 0
+                ? 'Votre profil est complet et mis en valeur dans Découverte.'
+                : `À compléter pour plus de visibilité : ${missingSteps.join(', ')}.`}
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Prénom / Pseudo public
               </label>
               <input
@@ -409,12 +538,12 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 maxLength={80}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Âge
               </label>
               <input
@@ -423,18 +552,18 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 max={99}
                 value={age}
                 onChange={(e) => setAge(Number(e.target.value))}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm tabular-nums"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Secteur à Rennes
               </label>
               <select
                 value={sector}
                 onChange={(e) => setSector(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm bg-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
               >
                 {RENNES_SECTORS.map((s) => (
                   <option key={s} value={s}>
@@ -445,7 +574,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+              <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                 Téléphone (privé, jamais affiché)
               </label>
               <input
@@ -454,27 +583,64 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 placeholder="Ex. 06 12 34 56 78"
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
-              Photo de profil (URL)
+          <div className="space-y-2.5">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              Photo de profil (URL ou portrait rapide)
             </label>
-            <input
-              type="url"
-              maxLength={1000}
-              value={photoUrl}
-              onChange={(e) => setPhotoUrl(e.target.value)}
-              placeholder="https://…"
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
-            />
+            <div className="flex items-center gap-3">
+              {photoUrl.trim() && (
+                <img
+                  src={photoUrl}
+                  alt="Aperçu du profil"
+                  referrerPolicy="no-referrer"
+                  className="w-11 h-11 rounded-full object-cover border border-zinc-200 dark:border-zinc-700 shrink-0 bg-zinc-100 dark:bg-zinc-800"
+                />
+              )}
+              <input
+                type="text"
+                maxLength={1000}
+                value={photoUrl}
+                onChange={(e) => setPhotoUrl(e.target.value)}
+                placeholder="https://… ou sélectionnez un portrait ci-dessous"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Portraits rapides :
+              </span>
+              {LOCAL_AVATAR_PRESETS.map((preset) => {
+                const active = photoUrl === preset.url;
+                return (
+                  <button
+                    key={preset.url}
+                    type="button"
+                    onClick={() => setPhotoUrl(preset.url)}
+                    className={`px-2.5 py-1 rounded-xl border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      active
+                        ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#C9383D] dark:text-[#FF8A8E] font-semibold'
+                        : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    <img
+                      src={preset.url}
+                      alt={preset.label}
+                      className="w-4 h-4 rounded-full object-cover"
+                    />
+                    <span>{preset.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               Ce que vous recherchez
             </label>
             <input
@@ -482,12 +648,12 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               maxLength={120}
               value={lookingFor}
               onChange={(e) => setLookingFor(e.target.value)}
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-sm"
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
               Présentation
             </label>
             <textarea
@@ -496,17 +662,17 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Parlez de vos habitudes de balade à Rennes, de votre chien ou de votre passion…"
-              className="w-full p-3 rounded-xl border border-zinc-200 text-sm"
+              className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
             />
           </div>
 
           {/* Section Chiens */}
-          <div className="pt-4 border-t border-zinc-100 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-zinc-900">
+          <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                 Mes chiens ({dogs.length})
               </h3>
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasDog}
@@ -518,36 +684,71 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </div>
 
             {dogs.length > 0 && (
-              <div className="divide-y divide-zinc-100 border border-zinc-200 rounded-xl">
+              <div className="divide-y divide-zinc-100 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
                 {dogs.map((dog) => (
                   <div
                     key={dog.id}
-                    className="p-3.5 flex items-center justify-between gap-3"
+                    className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-zinc-900/60"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-zinc-900">
-                        {dog.name} · {dog.breed}
-                      </p>
-                      <p className="text-xs text-zinc-500">
-                        {dog.age} ans · {dog.size} · {dog.energy}
-                        {dog.temperament ? ` · ${dog.temperament}` : ''}
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      {dog.photoUrl && (
+                        <img
+                          src={dog.photoUrl}
+                          alt={dog.name}
+                          referrerPolicy="no-referrer"
+                          className="w-10 h-10 rounded-xl object-cover border border-zinc-200 dark:border-zinc-700 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                          {dog.name} · {dog.breed}
+                        </p>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          {dog.age} ans · {dog.size} · {dog.energy}
+                          {dog.temperament ? ` · ${dog.temperament}` : ''}
+                        </p>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveDog(dog.id)}
-                      className="p-2 text-zinc-400 hover:text-[#FF5A5F] cursor-pointer"
-                      aria-label={`Retirer ${dog.name}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleDogFlag(dog.id, 'vaccinated')}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+                          dog.vaccinated
+                            ? 'border-[#00897B] bg-[#00897B]/10 text-[#00695C] dark:text-[#4DB6AC]'
+                            : 'border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
+                        }`}
+                      >
+                        {dog.vaccinated ? 'Vacciné' : 'Non vacciné'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleDogFlag(dog.id, 'neutered')}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+                          dog.neutered
+                            ? 'border-[#00897B] bg-[#00897B]/10 text-[#00695C] dark:text-[#4DB6AC]'
+                            : 'border-zinc-200 dark:border-zinc-700 text-zinc-500 dark:text-zinc-400'
+                        }`}
+                      >
+                        {dog.neutered ? 'Stérilisé' : 'Non stérilisé'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDog(dog.id)}
+                        className="p-2 text-zinc-400 hover:text-[#FF5A5F] cursor-pointer"
+                        aria-label={`Retirer ${dog.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="p-4 rounded-xl bg-[#FAF9F7] border border-zinc-200/80 space-y-3">
-              <p className="text-xs font-semibold text-zinc-800">
+            <div className="p-4 rounded-xl bg-[#FAF9F7] dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-700/80 space-y-3">
+              <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                 Ajouter un chien
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -557,7 +758,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                   value={newDogName}
                   onChange={(e) => setNewDogName(e.target.value)}
                   placeholder="Prénom (ex. Milo)"
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs"
                 />
                 <input
                   type="text"
@@ -565,7 +766,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                   value={newDogBreed}
                   onChange={(e) => setNewDogBreed(e.target.value)}
                   placeholder="Race (ex. Berger Australien)"
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs"
                 />
                 <input
                   type="number"
@@ -574,14 +775,34 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                   value={newDogAge}
                   onChange={(e) => setNewDogAge(Number(e.target.value))}
                   placeholder="Âge"
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs tabular-nums"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs tabular-nums"
                 />
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={newDogTemperament}
+                  onChange={(e) => setNewDogTemperament(e.target.value)}
+                  placeholder="Tempérament (ex. Sociable, joueur, calme en laisse)"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs"
+                />
+                <input
+                  type="text"
+                  maxLength={1000}
+                  value={newDogPhotoUrl}
+                  onChange={(e) => setNewDogPhotoUrl(e.target.value)}
+                  placeholder="Photo du chien (URL optionnelle)"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <select
                   value={newDogSize}
                   onChange={(e) => setNewDogSize(e.target.value as DogSize)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs"
                 >
                   {DOG_SIZES.map((s) => (
                     <option key={s} value={s}>
@@ -592,7 +813,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 <select
                   value={newDogEnergy}
                   onChange={(e) => setNewDogEnergy(e.target.value as DogEnergy)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 text-xs"
                 >
                   {DOG_ENERGIES.map((en) => (
                     <option key={en} value={en}>
@@ -603,11 +824,32 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 <button
                   type="button"
                   onClick={handleAddDog}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-800 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-600 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Ajouter
                 </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newDogVaccinated}
+                    onChange={(e) => setNewDogVaccinated(e.target.checked)}
+                    className="w-4 h-4 accent-[#00897B]"
+                  />
+                  Vaccins à jour
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newDogNeutered}
+                    onChange={(e) => setNewDogNeutered(e.target.checked)}
+                    className="w-4 h-4 accent-[#00897B]"
+                  />
+                  Chien stérilisé
+                </label>
               </div>
             </div>
           </div>
@@ -616,7 +858,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="text-xs font-semibold text-[#C9383D] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#C9383D] dark:text-[#FF8A8E] hover:underline cursor-pointer"
             >
               Supprimer mon compte
             </button>
@@ -632,16 +874,51 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
           </div>
         </form>
 
-        {/* Colonne Identité visuelle, Certification Maître & Tickets Support */}
+        {/* Colonne Apparence, Identité visuelle, Certification Maître & Tickets Support */}
         <div className="lg:col-span-5 space-y-6">
-          <section className="bg-white border border-zinc-200 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-amber-400 flex items-center justify-center shrink-0">
+                {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  Apparence · {isDark ? 'Mode sombre' : 'Mode clair'}
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                  {isDark
+                    ? 'Confort visuel nocturne activé'
+                    : 'Interface lumineuse par défaut'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {isDark ? (
+                <>
+                  <Sun className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Mode clair</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-3.5 h-3.5" />
+                  <span>Mode sombre</span>
+                </>
+              )}
+            </button>
+          </section>
+
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
               <BrandMark size="md" />
               <div className="min-w-0">
-                <h2 className="font-display text-sm font-bold text-zinc-900">
+                <h2 className="font-display text-sm font-bold text-zinc-900 dark:text-zinc-100">
                   Logo de l’application
                 </h2>
-                <p className="text-xs text-zinc-500 truncate">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
                   Identique sur tout votre espace DogDate
                 </p>
               </div>
@@ -649,22 +926,22 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             <button
               type="button"
               onClick={openPicker}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-800 cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 cursor-pointer whitespace-nowrap shrink-0"
             >
               Choisir le logo
             </button>
           </section>
 
-          <section className="bg-white border border-zinc-200 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-[#00897B]/10 text-[#00897B] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#00897B]/10 text-[#00897B] dark:text-[#4DB6AC] flex items-center justify-center shrink-0">
                 <MessageSquarePlus className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="font-display text-sm font-bold text-zinc-900">
+                <h2 className="font-display text-sm font-bold text-zinc-900 dark:text-zinc-100">
                   Retour de test DogDate
                 </h2>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   Signalez un bug ou partagez vos suggestions via notre formulaire.
                 </p>
               </div>
@@ -680,17 +957,17 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </a>
           </section>
 
-          <section className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-4">
-            <h2 className="font-display text-lg font-bold text-zinc-900">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
+            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
               Certification Maître DogDate
             </h2>
-            <p className="text-xs text-zinc-600 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
               Vos justificatifs restent strictement confidentiels dans votre dossier privé
               et ne sont jamais publiés sur votre fiche de rencontre.
             </p>
-            <p className="text-xs font-semibold text-zinc-800">
+            <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
               Statut actuel :{' '}
-              <span className="text-[#00897B]">
+              <span className="text-[#00897B] dark:text-[#4DB6AC]">
                 {myProfile?.certifiedMaster
                   ? 'Validé'
                   : myProfile?.certificationStatus === 'pending'
@@ -702,7 +979,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </p>
 
             {myProfile?.certificationRejectionReason && (
-              <p className="text-xs text-[#C9383D]">
+              <p className="text-xs text-[#C9383D] dark:text-[#FF8A8E]">
                 Motif : {myProfile.certificationRejectionReason}
               </p>
             )}
@@ -713,7 +990,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               value={certProofRef}
               onChange={(e) => setCertProofRef(e.target.value)}
               placeholder="Référence I-CAD / numéro de puce ou attestation"
-              className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 text-xs"
+              className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
             />
             <textarea
               rows={2}
@@ -721,7 +998,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               value={certNote}
               onChange={(e) => setCertNote(e.target.value)}
               placeholder="Précisions pour le superviseur…"
-              className="w-full p-3 rounded-xl border border-zinc-200 text-xs"
+              className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
             />
             <button
               type="button"
@@ -734,14 +1011,14 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </button>
           </section>
 
-          <section className="bg-white border border-zinc-200 rounded-2xl p-6 space-y-4">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-zinc-900">
+              <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                 Assistance & Tickets
               </h2>
               <a
                 href="mailto:dogdate@netc.fr"
-                className="text-xs font-medium text-[#00897B] inline-flex items-center gap-1 hover:underline"
+                className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] inline-flex items-center gap-1 hover:underline"
               >
                 <Mail className="w-3.5 h-3.5" />
                 dogdate@netc.fr
@@ -752,7 +1029,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               <select
                 value={ticketCategory}
                 onChange={(e) => setTicketCategory(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 text-xs bg-white"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
               >
                 <option value="Compte & Profil">Compte & Profil</option>
                 <option value="Messagerie & Rencontres">Messagerie & Rencontres</option>
@@ -766,7 +1043,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 value={ticketSubject}
                 onChange={(e) => setTicketSubject(e.target.value)}
                 placeholder="Objet de votre demande"
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 text-xs"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
               />
               <textarea
                 rows={3}
@@ -775,12 +1052,12 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 value={ticketMessage}
                 onChange={(e) => setTicketMessage(e.target.value)}
                 placeholder="Expliquez-nous comment vous aider…"
-                className="w-full p-3 rounded-xl border border-zinc-200 text-xs"
+                className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
               />
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-zinc-900 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-zinc-900 dark:border-zinc-700 bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <LifeBuoy className="w-4 h-4" />
                 Envoyer un ticket
@@ -788,14 +1065,17 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </form>
 
             {tickets.length > 0 && (
-              <div className="pt-3 border-t border-zinc-100 space-y-2.5">
+              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
                 {tickets.map((t) => (
-                  <div key={t.id} className="p-3 rounded-xl bg-[#FAF9F7] text-xs space-y-1">
+                  <div
+                    key={t.id}
+                    className="p-3 rounded-xl bg-[#FAF9F7] dark:bg-zinc-800/70 text-xs space-y-1"
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-zinc-900 truncate">
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                         {t.subject}
                       </span>
-                      <span className="text-[#00897B] font-medium shrink-0">
+                      <span className="text-[#00897B] dark:text-[#4DB6AC] font-medium shrink-0">
                         {t.status === 'open'
                           ? 'Ouvert'
                           : t.status === 'in_progress'
@@ -803,9 +1083,9 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                             : 'Résolu'}
                       </span>
                     </div>
-                    <p className="text-zinc-600">{t.message}</p>
+                    <p className="text-zinc-600 dark:text-zinc-300">{t.message}</p>
                     {t.adminReply && (
-                      <p className="text-zinc-900 font-medium pt-1 border-t border-zinc-200/70">
+                      <p className="text-zinc-900 dark:text-zinc-100 font-medium pt-1 border-t border-zinc-200/70 dark:border-zinc-700">
                         Réponse équipe : {t.adminReply}
                       </p>
                     )}
@@ -817,14 +1097,66 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
         </div>
       </div>
 
+      {/* Foire aux questions (FAQ) */}
+      <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-[#00897B]/10 text-[#00897B] dark:text-[#4DB6AC] flex items-center justify-center shrink-0">
+              <HelpCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                Questions fréquentes (FAQ)
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Tout comprendre sur les rencontres, la garde, les parcs et la confidentialité sur DogDate.
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400 tabular-nums">
+            {FAQ_ITEMS.length} réponses rapides
+          </span>
+        </div>
+
+        <div className="divide-y divide-zinc-100 dark:divide-zinc-800 border border-zinc-200/80 dark:border-zinc-800 rounded-xl overflow-hidden">
+          {FAQ_ITEMS.map((item, idx) => {
+            const isOpen = openFaqIndex === idx;
+            return (
+              <div key={item.question} className="bg-white dark:bg-zinc-900">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                  className="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-[#FAF9F7] dark:hover:bg-zinc-800/70 transition-colors cursor-pointer"
+                >
+                  <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    {item.question}
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[#FF5A5F]' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-4 pb-4 pt-1 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed bg-[#FAF9F7]/60 dark:bg-zinc-800/40 border-t border-zinc-100 dark:border-zinc-800">
+                    {item.answer}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Confirmation suppression compte */}
       {confirmDelete && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-zinc-200 shadow-lg space-y-4">
-            <h3 className="font-display text-xl font-bold text-zinc-900">
+          <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 border border-zinc-200 dark:border-zinc-800 shadow-lg space-y-4">
+            <h3 className="font-display text-xl font-bold text-zinc-900 dark:text-zinc-100">
               Supprimer définitivement votre compte ?
             </h3>
-            <p className="text-sm text-zinc-600 leading-relaxed">
+            <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Votre fiche publique et vos données privées seront supprimées de DogDate.
               Cette action est irréversible.
             </p>
@@ -832,7 +1164,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="px-4 py-2 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-700 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
               >
                 Annuler
               </button>

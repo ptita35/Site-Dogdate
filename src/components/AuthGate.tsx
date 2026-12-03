@@ -20,10 +20,13 @@ import {
   MessageSquarePlus,
   ChevronDown,
   ListOrdered,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { auth, db, googleProvider, githubProvider } from '../lib/firebase';
 import { checkUserBanned } from '../lib/security';
 import { useBrandLogo } from '../contexts/LogoContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { BrandLockup } from './BrandLogo';
 
 interface AuthGateProps {
@@ -65,6 +68,7 @@ function translateAuthError(codeOrMessage: string): string {
 
 export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
   const { openPicker } = useBrandLogo();
+  const { isDark, toggleTheme } = useTheme();
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -200,12 +204,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F7] flex flex-col">
+    <div className="min-h-screen bg-[#FAF9F7] dark:bg-zinc-950 flex flex-col transition-colors">
       {/* Top Bar Contract (3 zones) */}
-      <header id="top" className="w-full border-b border-zinc-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-8">
+      <header id="top" className="w-full border-b border-zinc-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 sm:gap-8">
           <BrandLockup size="sm" />
-          <nav className="flex items-center gap-6 text-sm font-medium text-zinc-600">
+          <nav className="flex items-center gap-3 sm:gap-5 text-sm font-medium text-zinc-600 dark:text-zinc-300">
             <div className="relative" ref={summaryRef}>
               <button
                 type="button"
@@ -214,8 +218,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                 onClick={() => setSummaryOpen((prev) => !prev)}
                 className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   summaryOpen
-                    ? 'border-[#FF5A5F] bg-[#FF5A5F]/5 text-zinc-900'
-                    : 'border-zinc-200 hover:bg-zinc-50 text-zinc-800'
+                    ? 'border-[#FF5A5F] bg-[#FF5A5F]/5 text-zinc-900 dark:text-zinc-100'
+                    : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200'
                 }`}
               >
                 <ListOrdered className="w-3.5 h-3.5 text-[#FF5A5F]" />
@@ -231,7 +235,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                 <div
                   role="menu"
                   aria-label="Sommaire de la page"
-                  className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 bg-white border border-zinc-200 rounded-2xl shadow-lg p-2 z-50 space-y-1"
+                  className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-lg p-2 z-50 space-y-1"
                 >
                   <p className="px-3 py-1.5 text-[11px] font-semibold text-zinc-400">
                     Sommaire de la page
@@ -249,12 +253,28 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                       href={item.href}
                       role="menuitem"
                       onClick={() => setSummaryOpen(false)}
-                      className="block px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                      className="block px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
                     >
                       {item.label}
                     </a>
                   ))}
-                  <div className="my-1 border-t border-zinc-100" />
+                  <div className="my-1 border-t border-zinc-100 dark:border-zinc-800" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      toggleTheme();
+                      setSummaryOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
+                  >
+                    {isDark ? (
+                      <Sun className="w-3.5 h-3.5 text-amber-400" />
+                    ) : (
+                      <Moon className="w-3.5 h-3.5 text-zinc-500" />
+                    )}
+                    <span>{isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}</span>
+                  </button>
                   <button
                     type="button"
                     role="menuitem"
@@ -262,7 +282,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                       setSummaryOpen(false);
                       openPicker();
                     }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                    className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
                   >
                     Choisir le logo DogDate
                   </button>
@@ -272,7 +292,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                     rel="noopener noreferrer"
                     role="menuitem"
                     onClick={() => setSummaryOpen(false)}
-                    className="px-3 py-2 rounded-xl text-xs font-semibold text-[#00897B] hover:bg-[#00897B]/5 flex items-center justify-between"
+                    className="px-3 py-2 rounded-xl text-xs font-semibold text-[#00897B] dark:text-[#4DB6AC] hover:bg-[#00897B]/5 flex items-center justify-between"
                   >
                     <span>Retour de test</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -281,24 +301,38 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Activer le mode clair' : 'Activer le mode sombre'}
+              aria-label={isDark ? 'Activer le mode clair' : 'Activer le mode sombre'}
+              className="min-h-[38px] min-w-[38px] rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
+
             <div className="hidden lg:flex items-center gap-6">
-              <a href="#rencontres" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+              <a href="#rencontres" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0">
                 Rencontres
               </a>
-              <a href="#parcs" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+              <a href="#parcs" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0">
                 Parcs de Rennes
               </a>
-              <a href="#petsitting" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+              <a href="#petsitting" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0">
                 Pet-Sitting
               </a>
-              <a href="#animal-wellbeing-title" className="hover:text-zinc-900 transition-colors whitespace-nowrap shrink-0">
+              <a href="#animal-wellbeing-title" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors whitespace-nowrap shrink-0">
                 Bien-être animal
               </a>
             </div>
           </nav>
           <a
             href="mailto:dogdate@netc.fr"
-            className="px-4 py-2 rounded-xl border border-zinc-200 hover:border-zinc-300 text-xs font-semibold text-zinc-800 transition-colors whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 text-xs font-semibold text-zinc-800 dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0"
           >
             Nous écrire
           </a>
@@ -309,16 +343,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
         {/* Colonne éditoriale Rennes Métropole */}
         <section className="lg:col-span-7 flex flex-col justify-between gap-8">
           <div>
-            <p className="text-sm font-medium text-[#00897B] mb-3">
+            <p className="text-sm font-medium text-[#00897B] dark:text-[#4DB6AC] mb-3">
               Rennes Métropole · Communauté canine locale
             </p>
             <h1
-              className="font-display text-4xl sm:text-5xl font-bold text-zinc-900 tracking-tight leading-[1.08] mb-5"
+              className="font-display text-4xl sm:text-5xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight leading-[1.08] mb-5"
               style={{ textWrap: 'balance' }}
             >
               Des balades complices et de vraies rencontres entre maîtres à Rennes.
             </h1>
-            <p className="text-zinc-600 text-base sm:text-lg leading-relaxed max-w-2xl">
+            <p className="text-zinc-600 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-2xl">
               Retrouvez la communauté officielle DogDate sur le Web en temps réel : profils maîtres et chiens,
               affluence dans les parcs rennais, alertes terrain et entraide pet-sitting.
             </p>
@@ -333,13 +367,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                 <span>Donner un retour de test</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">
                 Votre avis nous aide à améliorer DogDate avant la sortie publique.
               </span>
             </div>
           </div>
 
-          <div className="relative rounded-3xl overflow-hidden border border-zinc-200/80 aspect-[16/9] bg-zinc-100">
+          <div className="relative rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800 aspect-[16/9] bg-zinc-100 dark:bg-zinc-900">
             <img
               src="/src/assets/images/hero_rennes_dogs_1795694920779.jpg"
               alt="Promeneurs et chiens à Rennes au lever du soleil"
@@ -358,31 +392,31 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
             </div>
           </div>
 
-          <div id="parcs" className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2 border-t border-zinc-200/80">
+          <div id="parcs" className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2 border-t border-zinc-200/80 dark:border-zinc-800">
             <div id="rencontres">
-              <div className="flex items-center gap-2 text-zinc-900 font-semibold text-sm mb-1.5">
+              <div className="flex items-center gap-2 text-zinc-900 dark:text-zinc-100 font-semibold text-sm mb-1.5">
                 <HeartHandshake className="w-4 h-4 text-[#FF5A5F]" />
                 <span>Affinités canines</span>
               </div>
-              <p className="text-xs text-zinc-600 leading-relaxed">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 Filtrez par secteur rennais, gabarit, énergie du chien et échangez en direct.
               </p>
             </div>
             <div id="petsitting">
-              <div className="flex items-center gap-2 text-zinc-900 font-semibold text-sm mb-1.5">
+              <div className="flex items-center gap-2 text-zinc-900 dark:text-zinc-100 font-semibold text-sm mb-1.5">
                 <MapPin className="w-4 h-4 text-[#00897B]" />
                 <span>Parcs & Entraide</span>
               </div>
-              <p className="text-xs text-zinc-600 leading-relaxed">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 Check-ins parcs, balades collectives, signalements terrain et offres de garde.
               </p>
             </div>
             <div id="assistance">
-              <div className="flex items-center gap-2 text-zinc-900 font-semibold text-sm mb-1.5">
+              <div className="flex items-center gap-2 text-zinc-900 dark:text-zinc-100 font-semibold text-sm mb-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#00897B]" />
                 <span>Données protégées</span>
               </div>
-              <p className="text-xs text-zinc-600 leading-relaxed">
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 Vos coordonnées et justificatifs restent strictement privés, hors profil public.
               </p>
             </div>
@@ -391,14 +425,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
 
         {/* Colonne Connexion */}
         <section className="lg:col-span-5 flex items-center">
-          <div className="w-full bg-white border border-zinc-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div className="w-full bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-sm">
             <div className="mb-6">
-              <h2 className="font-display text-2xl font-bold text-zinc-900 mb-1">
+              <h2 className="font-display text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-1">
                 {mode === 'login' && 'Connexion à votre espace'}
                 {mode === 'register' && 'Créer un compte DogDate'}
                 {mode === 'reset' && 'Mot de passe oublié'}
               </h2>
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
                 {mode === 'login' && 'Accédez à votre profil, vos matchs et la vie locale rennaise.'}
                 {mode === 'register' && 'Rejoignez les propriétaires et passionnés de chiens à Rennes.'}
                 {mode === 'reset' && 'Recevez un lien par e-mail pour définir un nouveau mot de passe.'}
@@ -408,20 +442,20 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
             {errorMsg && (
               <div
                 role="alert"
-                className="mb-5 p-3.5 rounded-xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-zinc-900 leading-relaxed"
+                className="mb-5 p-3.5 rounded-xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-sm text-zinc-900 dark:text-zinc-100 leading-relaxed"
               >
-                <p className="font-semibold text-[#C9383D] mb-0.5">Connexion impossible</p>
-                <p className="text-zinc-700 text-xs sm:text-sm">{errorMsg}</p>
+                <p className="font-semibold text-[#C9383D] dark:text-[#FF7A7E] mb-0.5">Connexion impossible</p>
+                <p className="text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm">{errorMsg}</p>
               </div>
             )}
 
             {infoMsg && (
               <div
                 role="status"
-                className="mb-5 p-3.5 rounded-xl bg-[#00897B]/10 border border-[#00897B]/30 text-sm text-zinc-900 leading-relaxed"
+                className="mb-5 p-3.5 rounded-xl bg-[#00897B]/10 border border-[#00897B]/30 text-sm text-zinc-900 dark:text-zinc-100 leading-relaxed"
               >
-                <p className="font-semibold text-[#00695C] mb-0.5">E-mail envoyé</p>
-                <p className="text-zinc-700 text-xs sm:text-sm">{infoMsg}</p>
+                <p className="font-semibold text-[#00695C] dark:text-[#4DB6AC] mb-0.5">E-mail envoyé</p>
+                <p className="text-zinc-700 dark:text-zinc-300 text-xs sm:text-sm">{infoMsg}</p>
               </div>
             )}
 
@@ -432,7 +466,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                     type="button"
                     disabled={loading}
                     onClick={() => void handleOAuth('google')}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 text-sm font-semibold text-zinc-800 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-sm font-semibold text-zinc-800 dark:text-zinc-100 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                       <path
@@ -446,7 +480,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                     type="button"
                     disabled={loading}
                     onClick={() => void handleOAuth('github')}
-                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50 text-sm font-semibold text-zinc-800 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                    className="min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-sm font-semibold text-zinc-800 dark:text-zinc-100 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path
@@ -460,11 +494,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                 </div>
 
                 <div className="relative flex items-center justify-center my-5">
-                  <div className="border-t border-zinc-200 w-full" />
-                  <span className="bg-white px-3 text-xs text-zinc-400 shrink-0">
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 w-full" />
+                  <span className="bg-white dark:bg-zinc-900 px-3 text-xs text-zinc-400 shrink-0">
                     ou par e-mail
                   </span>
-                  <div className="border-t border-zinc-200 w-full" />
+                  <div className="border-t border-zinc-200 dark:border-zinc-800 w-full" />
                 </div>
               </>
             )}
@@ -472,7 +506,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
             <form onSubmit={handleEmailSubmit} className="space-y-4">
               {mode === 'register' && (
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                     Prénom ou pseudo
                   </label>
                   <div className="relative">
@@ -484,14 +518,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Ex. Camille & Milo"
-                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#FF5A5F] text-sm text-zinc-900"
+                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-[#FF5A5F] text-sm text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-700 mb-1.5">
+                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                   Adresse e-mail
                 </label>
                 <div className="relative">
@@ -502,7 +536,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="prenom@exemple.fr"
-                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#FF5A5F] text-sm text-zinc-900"
+                    className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-[#FF5A5F] text-sm text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
               </div>
@@ -510,7 +544,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
               {mode !== 'reset' && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-zinc-700">
+                    <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                       Mot de passe
                     </label>
                     {mode === 'login' && (
@@ -521,7 +555,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                           setErrorMsg(null);
                           setInfoMsg(null);
                         }}
-                        className="text-xs font-medium text-[#00897B] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] hover:underline cursor-pointer"
                       >
                         Mot de passe oublié ?
                       </button>
@@ -536,7 +570,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="6 caractères minimum"
-                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 focus:outline-none focus:border-[#FF5A5F] text-sm text-zinc-900"
+                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 focus:outline-none focus:border-[#FF5A5F] text-sm text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                 </div>
@@ -560,7 +594,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
               </button>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-zinc-100 flex flex-col gap-3 text-xs text-zinc-600">
+            <div className="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800 flex flex-col gap-3 text-xs text-zinc-600 dark:text-zinc-400">
               {mode === 'login' ? (
                 <p>
                   Nouveau à Rennes ?{' '}
@@ -593,12 +627,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400">
                 <p>
                   Besoin d’aide ?{' '}
                   <a
                     href="mailto:dogdate@netc.fr"
-                    className="font-medium text-[#00897B] hover:underline"
+                    className="font-medium text-[#00897B] dark:text-[#4DB6AC] hover:underline"
                   >
                     dogdate@netc.fr
                   </a>
@@ -616,7 +650,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
                 <button
                   type="button"
                   onClick={openPicker}
-                  className="font-semibold text-zinc-700 hover:text-[#FF5A5F] underline-offset-2 hover:underline cursor-pointer"
+                  className="font-semibold text-zinc-700 dark:text-zinc-300 hover:text-[#FF5A5F] underline-offset-2 hover:underline cursor-pointer"
                 >
                   Choisir le logo
                 </button>
@@ -628,15 +662,15 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
         {/* Section Bien-être de l'animal */}
         <section
           aria-labelledby="animal-wellbeing-title"
-          className="lg:col-span-12 pt-8 border-t border-zinc-200/80 space-y-6"
+          className="lg:col-span-12 pt-8 border-t border-zinc-200/80 dark:border-zinc-800 space-y-6"
         >
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[#00897B] mb-1.5">
+            <p className="text-xs font-semibold text-[#00897B] dark:text-[#4DB6AC] mb-1.5">
               Bien-être animal & équilibre maître–chien
             </p>
             <h2
               id="animal-wellbeing-title"
-              className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 tracking-tight"
+              className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight"
               style={{ textWrap: 'balance' }}
             >
               Prendre soin de son chien profite autant à son équilibre qu’au vôtre.
@@ -644,27 +678,27 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <article className="bg-white border border-zinc-200/90 rounded-3xl p-6 sm:p-7 space-y-4">
-              <h3 className="font-display text-lg font-bold text-zinc-900">
+            <article className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-3xl p-6 sm:p-7 space-y-4">
+              <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                 Ce que cela vous procure
               </h3>
-              <ul className="space-y-3 text-sm text-zinc-600 leading-relaxed">
+              <ul className="space-y-3 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 <li>
-                  <strong className="text-zinc-900 font-semibold">
+                  <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
                     Sérénité lors de vos absences :
                   </strong>{' '}
                   profiter d’une soirée, d’un dîner ou d’un déplacement l’esprit
                   libre en sachant votre chien entre de bonnes mains.
                 </li>
                 <li>
-                  <strong className="text-zinc-900 font-semibold">
+                  <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
                     Vitalité et lien social :
                   </strong>{' '}
                   des sorties régulières dans les parcs rennais qui réduisent le
                   stress quotidien et favorisent les rencontres bienveillantes.
                 </li>
                 <li>
-                  <strong className="text-zinc-900 font-semibold">
+                  <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
                     Complicité apaisée à la maison :
                   </strong>{' '}
                   retrouver un compagnon détendu et satisfait plutôt qu’agité par
@@ -673,27 +707,27 @@ export const AuthGate: React.FC<AuthGateProps> = ({ externalBanMessage }) => {
               </ul>
             </article>
 
-            <article className="bg-white border border-zinc-200/90 rounded-3xl p-6 sm:p-7 space-y-4">
-              <h3 className="font-display text-lg font-bold text-zinc-900">
+            <article className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-3xl p-6 sm:p-7 space-y-4">
+              <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
                 Ce que cela procure à l’animal domestiqué
               </h3>
-              <ul className="space-y-3 text-sm text-zinc-600 leading-relaxed">
+              <ul className="space-y-3 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
                 <li>
-                  <strong className="text-zinc-900 font-semibold">
+                  <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
                     Réduction de l’anxiété de séparation :
                   </strong>{' '}
                   une présence humaine rassurante et le respect de ses routines
                   pendant vos soirées ou déplacements.
                 </li>
                 <li>
-                  <strong className="text-zinc-900 font-semibold">
+                  <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
                     Socialisation positive et adaptée :
                   </strong>{' '}
                   des interactions choisies selon son gabarit, son âge et son
                   niveau d’énergie pour renforcer sa confiance.
                 </li>
                 <li>
-                  <strong className="text-zinc-900 font-semibold">
+                  <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
                     Stimulation physique et mentale :
                   </strong>{' '}
                   des balades enrichissantes, de nouveaux repères olfactifs et un

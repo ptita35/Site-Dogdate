@@ -57,6 +57,11 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   const onSelectRef = useRef(onSelectConversation);
   onSelectRef.current = onSelectConversation;
   const didAutoSelectRef = useRef(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length, selectedConversationId]);
 
   useEffect(() => {
     const q = query(
@@ -164,11 +169,31 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     return fromConv || 'Membre DogDate';
   };
 
+  const resolvePartnerPhoto = (otherId: string): string => {
+    if (!otherId) return '';
+    const prof = profilesByUid[otherId];
+    return prof?.photoUrl || prof?.dogs?.[0]?.photoUrl || '';
+  };
+
+  const getInitials = (name: string): string => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'D';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  };
+
+  const QUICK_STARTERS = [
+    'Balade au Thabor cette semaine ?',
+    'Dispo pour une sortie chien ?',
+    'Mon chien est très sociable !',
+  ];
+
   const activeConv = conversations.find((c) => c.id === selectedConversationId) || null;
   const partnerUid =
     activeConv?.participants.find((p) => p !== currentUid) || '';
   const partnerName = resolvePartnerName(activeConv, partnerUid);
   const partnerProfile = partnerUid ? profilesByUid[partnerUid] : undefined;
+  const partnerPhoto = resolvePartnerPhoto(partnerUid);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -241,29 +266,29 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-xs font-medium text-[#00897B] mb-1">
+        <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1">
           Échanges instantanés · Synchronisés avec l’app mobile
         </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100">
           Messagerie en temps réel
         </h1>
       </div>
 
       {errorMsg && (
-        <div className="p-3.5 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-xs sm:text-sm text-[#C9383D] font-medium">
+        <div className="p-3.5 rounded-2xl bg-[#FF5A5F]/10 border border-[#FF5A5F]/30 text-xs sm:text-sm text-[#C9383D] dark:text-[#FF7A7E] font-medium">
           {errorMsg}
         </div>
       )}
 
-      <div className="bg-white border border-zinc-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
         {/* Liste des conversations */}
         <aside
-          className={`lg:col-span-4 border-b lg:border-b-0 lg:border-r border-zinc-200 ${
+          className={`lg:col-span-4 border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-zinc-800 ${
             selectedConversationId ? 'hidden lg:block' : 'block'
           }`}
         >
-          <div className="p-4 border-b border-zinc-100">
-            <h2 className="text-sm font-semibold text-zinc-900">
+          <div className="p-4 border-b border-zinc-100 dark:border-zinc-800">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Vos discussions ({conversations.length})
             </h2>
           </div>
@@ -271,24 +296,25 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
           {loadingConvs ? (
             <div className="p-4 space-y-3">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 rounded-xl bg-zinc-100 animate-pulse" />
+                <div key={i} className="h-14 rounded-xl bg-zinc-100 dark:bg-zinc-800 animate-pulse" />
               ))}
             </div>
           ) : conversations.length === 0 ? (
             <div className="p-8 text-center">
-              <MessageCircle className="w-8 h-8 text-zinc-300 mx-auto mb-3" />
-              <p className="text-sm font-medium text-zinc-800 mb-1">
+              <MessageCircle className="w-8 h-8 text-zinc-300 dark:text-zinc-600 mx-auto mb-3" />
+              <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200 mb-1">
                 Aucune conversation active
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Likez un profil ou démarrez un échange depuis l’onglet Découverte.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-zinc-100">
+            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
               {conversations.map((conv) => {
                 const otherId = conv.participants.find((id) => id !== currentUid) || '';
                 const name = resolvePartnerName(conv, otherId);
+                const photo = resolvePartnerPhoto(otherId);
                 const isSelected = conv.id === selectedConversationId;
 
                 return (
@@ -296,23 +322,39 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                     key={conv.id}
                     type="button"
                     onClick={() => onSelectConversation(conv.id)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer ${
-                      isSelected ? 'bg-[#FF5A5F]/10' : 'hover:bg-zinc-50'
+                    className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer flex items-center gap-3 ${
+                      isSelected
+                        ? 'bg-[#FF5A5F]/10'
+                        : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="text-sm font-semibold text-zinc-900 truncate">
-                        {name}
-                      </span>
-                      {conv.updatedAt && (
-                        <span className="text-[11px] text-zinc-400 tabular-nums shrink-0">
-                          {formatDateFr(conv.updatedAt, 'shortDate', '')}
+                    {photo ? (
+                      <img
+                        src={photo}
+                        alt={name}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-full object-cover border border-zinc-200 dark:border-zinc-700 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-[#FF5A5F]/15 text-[#FF5A5F] font-display text-xs font-bold flex items-center justify-center shrink-0">
+                        {getInitials(name)}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
+                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                          {name}
                         </span>
-                      )}
+                        {conv.updatedAt && (
+                          <span className="text-[11px] text-zinc-400 tabular-nums shrink-0">
+                            {formatDateFr(conv.updatedAt, 'shortDate', '')}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                        {conv.lastMessage || 'Démarrer la conversation'}
+                      </p>
                     </div>
-                    <p className="text-xs text-zinc-500 truncate">
-                      {conv.lastMessage || 'Démarrer la conversation'}
-                    </p>
                   </button>
                 );
               })}
@@ -328,21 +370,33 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
         >
           {activeConv ? (
             <>
-              <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center justify-between gap-3">
+              <div className="px-5 py-3.5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={() => onSelectConversation(null)}
-                    className="lg:hidden min-h-[40px] min-w-[40px] rounded-xl border border-zinc-200 flex items-center justify-center text-zinc-700 cursor-pointer"
+                    className="lg:hidden min-h-[40px] min-w-[40px] rounded-xl border border-zinc-200 dark:border-zinc-700 flex items-center justify-center text-zinc-700 dark:text-zinc-200 cursor-pointer"
                     aria-label="Retour aux discussions"
                   >
                     <ArrowLeft className="w-4 h-4" />
                   </button>
+                  {partnerPhoto ? (
+                    <img
+                      src={partnerPhoto}
+                      alt={partnerName}
+                      referrerPolicy="no-referrer"
+                      className="w-9 h-9 rounded-full object-cover border border-zinc-200 dark:border-zinc-700 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full bg-[#FF5A5F]/15 text-[#FF5A5F] font-display text-xs font-bold flex items-center justify-center shrink-0">
+                      {getInitials(partnerName)}
+                    </div>
+                  )}
                   <div className="min-w-0">
-                    <h3 className="font-display text-base font-bold text-zinc-900 truncate">
+                    <h3 className="font-display text-base font-bold text-zinc-900 dark:text-zinc-100 truncate">
                       {partnerName}
                     </h3>
-                    <p className="text-xs text-zinc-500 truncate">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
                       {partnerProfile?.sector || 'Rennes Métropole'}
                       {partnerProfile?.dogs?.[0]?.name
                         ? ` · Avec ${partnerProfile.dogs[0].name}`
@@ -354,7 +408,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleReportConversation()}
-                  className="px-3 py-1.5 rounded-xl border border-zinc-200 hover:border-[#FF5A5F]/40 hover:text-[#FF5A5F] text-xs font-medium text-zinc-600 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#FF5A5F]/40 hover:text-[#FF5A5F] text-xs font-medium text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Flag className="w-3.5 h-3.5" />
                   Signaler
@@ -362,16 +416,30 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
               </div>
 
               {reportNotice && (
-                <div className="px-5 py-2 bg-[#00897B]/10 text-[#00695C] text-xs font-medium">
+                <div className="px-5 py-2 bg-[#00897B]/10 text-[#00695C] dark:text-[#4DB6AC] text-xs font-medium">
                   {reportNotice}
                 </div>
               )}
 
-              <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[420px] bg-[#FAF9F7]/60">
+              <div className="flex-1 p-5 space-y-3 overflow-y-auto max-h-[420px] bg-[#FAF9F7]/60 dark:bg-zinc-950/60">
                 {messages.length === 0 ? (
-                  <p className="text-center text-xs text-zinc-500 py-10">
-                    Aucun message pour le moment. Proposez une balade au Thabor ou aux Prairies Saint-Martin !
-                  </p>
+                  <div className="text-center py-8 space-y-4">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Aucun message pour le moment. Proposez une balade au Thabor ou aux Prairies Saint-Martin !
+                    </p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {QUICK_STARTERS.map((starter) => (
+                        <button
+                          key={starter}
+                          type="button"
+                          onClick={() => setDraft(starter)}
+                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:border-[#00897B] hover:text-[#00897B] dark:hover:text-[#4DB6AC] text-xs font-medium text-zinc-700 dark:text-zinc-200 transition-colors cursor-pointer"
+                        >
+                          {starter}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ) : (
                   messages.map((msg) => {
                     const isMine = msg.senderId === currentUid;
@@ -386,23 +454,24 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                           className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
                             isMine
                               ? 'bg-[#FF5A5F] text-white'
-                              : 'bg-white border border-zinc-200 text-zinc-900'
+                              : 'bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100'
                           }`}
                         >
                           {msg.text}
                         </div>
-                        <span className="text-[11px] text-zinc-400 mt-1 tabular-nums">
+                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1 tabular-nums">
                           {formatDateFr(msg.createdAt, 'time', '')}
                         </span>
                       </div>
                     );
                   })
                 )}
+                <div ref={messagesEndRef} />
               </div>
 
               <form
                 onSubmit={handleSend}
-                className="p-4 border-t border-zinc-100 bg-white flex items-center gap-3"
+                className="p-4 border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center gap-3"
               >
                 <input
                   type="text"
@@ -410,7 +479,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Écrire un message…"
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-[#FF5A5F]"
+                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm focus:outline-none focus:border-[#FF5A5F]"
                 />
                 <button
                   type="submit"
@@ -423,7 +492,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
               </form>
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center p-10 text-center text-sm text-zinc-500">
+            <div className="flex-1 flex items-center justify-center p-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
               Sélectionnez une discussion pour lire et envoyer des messages en temps réel.
             </div>
           )}
