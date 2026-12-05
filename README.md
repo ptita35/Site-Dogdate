@@ -104,26 +104,33 @@ Cette application Web partage en direct les mêmes données et fonctionnalités 
 
 ```text
 .
-├── server.ts                          # Serveur Express & middleware Vite
-├── firebase-applet-config.json        # Configuration Firebase Web (base nommée Android)
-├── firebase-blueprint.json            # Schéma des collections Firestore
+├── index.html                           # Page HTML d'entrée Vite (application Web)
+├── dogdate.html                         # Version HTML autonome prête à ouvrir (CSS & JS embarqués)
+├── public/                              # Icône PWA & manifeste Web
+├── scripts/
+│   └── build-html.mjs                   # Génération du fichier dogdate.html autonome
+├── server.ts                            # Serveur Express & middleware Vite
+├── firebase-applet-config.json          # Configuration Firebase Web (base nommée Android)
+├── firebase-blueprint.json              # Schéma des collections Firestore
 ├── src/
-│   ├── App.tsx                        # Point d'entrée UI, navigation, Sommaire & barre mobile
-│   ├── index.css                      # Styles globaux, thème clair/sombre & accessibilité
-│   ├── assets/                        # Ressources visuelles locales (avatars & parcs)
+│   ├── App.tsx                          # Point d'entrée UI, navigation, Sommaire & barre mobile
+│   ├── index.css                        # Styles globaux, thème clair/sombre & accessibilité
+│   ├── assets/                          # Ressources visuelles locales (avatars & parcs)
 │   ├── contexts/
-│   │   ├── LogoContext.tsx            # Gestion unifiée du logo et du favicon
-│   │   └── ThemeContext.tsx           # Gestion persistante du mode sombre / clair
+│   │   ├── LogoContext.tsx              # Gestion unifiée du logo et du favicon
+│   │   ├── ThemeContext.tsx             # Gestion persistante du mode sombre / clair
+│   │   └── UiModeContext.tsx            # Bascule Mode Basique / Mode Simplifié
 │   ├── lib/
-│   │   ├── firebase.ts                # Initialisation Auth & Firestore nommé
-│   │   ├── normalizers.ts             # Normalisation des schémas Android/Web Firestore
-│   │   └── security.ts                # Vérifications d'accès & sanitisation des profils
+│   │   ├── firebase.ts                  # Initialisation Auth & Firestore nommé
+│   │   ├── normalizers.ts               # Normalisation des schémas Android/Web Firestore
+│   │   └── security.ts                  # Vérifications d'accès & sanitisation des profils
 │   ├── types/
-│   │   └── dogdate.ts                 # Types TypeScript DogDate
+│   │   └── dogdate.ts                   # Types TypeScript DogDate
 │   └── components/
-│       ├── AuthGate.tsx               # Page d'accueil, connexion & section bien-être animal
-│       ├── BrandLogo.tsx              # Logo unifié & sélecteur de logo
-│       └── user/                      # Découverte, Messagerie, Parcs, Pet-Sitting, Profil & FAQ
+│       ├── AuthGate.tsx                 # Page d'accueil, connexion & section bien-être animal
+│       ├── BrandLogo.tsx                # Logo unifié & sélecteur de logo
+│       ├── OnboardingModal.tsx          # Guide de bienvenue & choix du logo post-inscription
+│       └── user/                        # Découverte, Messagerie, Parcs, Pet-Sitting, Profil & FAQ
 └── README.md
 ```
 
