@@ -1,0 +1,17 @@
+{
+  "name": "DogDate — Rennes Métropole",
+  "short_name": "DogDate",
+  "description": "Rencontres entre personnes partageant l'amour des animaux à Rennes Métropole, balades collectives et entraide.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FF5A5F",
+  "theme_color": "#FF5A5F",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

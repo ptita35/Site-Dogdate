@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
-    "build:html": "vite build && node scripts/build-html.mjs",
+    "build:html": "vite build --base=./ && node scripts/build-html.mjs",
+    "build:pages": "vite build --base=./ && node scripts/build-html.mjs",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

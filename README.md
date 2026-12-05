@@ -104,11 +104,13 @@ Cette application Web partage en direct les mêmes données et fonctionnalités 
 
 ```text
 .
-├── index.html                           # Page HTML d'entrée Vite (application Web)
-├── dogdate.html                         # Version HTML autonome prête à ouvrir (CSS & JS embarqués)
+├── .github/workflows/pages.yml          # Déploiement automatique vers GitHub Pages
+├── docs/                                # Site statique compilé prêt pour GitHub Pages (index.html, 404.html, .nojekyll)
+├── index.html                           # Page HTML d'entrée Vite (développement & build)
+├── dogdate.html                         # Version HTML autonome prête à ouvrir
 ├── public/                              # Icône PWA & manifeste Web
 ├── scripts/
-│   └── build-html.mjs                   # Génération du fichier dogdate.html autonome
+│   └── build-html.mjs                   # Génération de dogdate.html et du dossier /docs
 ├── server.ts                            # Serveur Express & middleware Vite
 ├── firebase-applet-config.json          # Configuration Firebase Web (base nommée Android)
 ├── firebase-blueprint.json              # Schéma des collections Firestore
@@ -133,6 +135,18 @@ Cette application Web partage en direct les mêmes données et fonctionnalités 
 │       └── user/                        # Découverte, Messagerie, Parcs, Pet-Sitting, Profil & FAQ
 └── README.md
 ```
+
+---
+
+## Mise en ligne sur GitHub Pages (`nom-d-utilisateur.github.io`)
+
+Le dépôt inclut déjà le dossier compilé **`docs/`** et le workflow **`.github/workflows/pages.yml`** pour héberger le site gratuitement sur `https://nom-d-utilisateur.github.io` :
+
+1. Créez votre dépôt GitHub (par exemple `nom-d-utilisateur.github.io`) et poussez tout le code dessus.
+2. Dans **Settings → Pages** sur GitHub :
+   - **Option simple (sans compilation)** : choisissez **Deploy from a branch**, branche `main`, dossier **`/docs`**, puis enregistrez.
+   - **Option automatique** : choisissez **Source : GitHub Actions** (le workflow inclus compile et déploie automatiquement à chaque push).
+3. **Étape indispensable pour la connexion Firebase** : dans la console Firebase (**Authentication → Settings → Authorized domains**), ajoutez `nom-d-utilisateur.github.io` pour autoriser la connexion Google, GitHub et e-mail sur votre domaine GitHub Pages.
 
 ---
 

@@ -333,19 +333,49 @@ async function startServer() {
         const userName = typeof ctx.userName === 'string' ? ctx.userName.slice(0, 80) : 'Membre';
         const category = typeof ctx.category === 'string' ? ctx.category.slice(0, 80) : 'Assistance';
         const subject = typeof ctx.subject === 'string' ? ctx.subject.slice(0, 200) : '';
-        const message = typeof ctx.message === 'string' ? ctx.message.slice(0, 1500) : '';
+        const rawMsg =
+          typeof ctx.message === 'string'
+            ? ctx.message
+            : typeof ctx.userMessage === 'string'
+              ? ctx.userMessage
+              : '';
+        const message = rawMsg.slice(0, 1500);
         const currentDraft = typeof ctx.currentDraft === 'string' ? ctx.currentDraft.slice(0, 800) : '';
         prompt = `Rédige une réponse officielle claire, bienveillante et utile en français pour ce ticket support DogDate (Rennes Métropole) :\n- Membre : ${userName}\n- Catégorie : ${category}\n- Objet : ${subject}\n- Message du membre : ${message}\n${currentDraft ? `- Ébauche ou consigne du superviseur : ${currentDraft}\n` : ''}La réponse doit faire 2 à 5 phrases, rassurer l'utilisateur, proposer une solution concrète et rester sobre et professionnelle.`;
       } else if (kind === 'private_message') {
-        const recipientName = typeof ctx.recipientName === 'string' ? ctx.recipientName.slice(0, 80) : 'Membre';
-        const recipientSector = typeof ctx.recipientSector === 'string' ? ctx.recipientSector.slice(0, 80) : 'Rennes Métropole';
-        const topic = typeof ctx.topic === 'string' ? ctx.topic.slice(0, 500) : 'Suivi communauté';
+        const rawName =
+          typeof ctx.recipientName === 'string'
+            ? ctx.recipientName
+            : typeof ctx.memberName === 'string'
+              ? ctx.memberName
+              : 'Membre';
+        const rawSector =
+          typeof ctx.recipientSector === 'string'
+            ? ctx.recipientSector
+            : typeof ctx.sector === 'string'
+              ? ctx.sector
+              : 'Rennes Métropole';
+        const rawTopic =
+          typeof ctx.topic === 'string'
+            ? ctx.topic
+            : typeof ctx.reason === 'string'
+              ? ctx.reason
+              : 'Suivi communauté';
+        const recipientName = rawName.slice(0, 80);
+        const recipientSector = rawSector.slice(0, 80);
+        const topic = rawTopic.slice(0, 500);
         const currentDraft = typeof ctx.currentDraft === 'string' ? ctx.currentDraft.slice(0, 800) : '';
         prompt = `Rédige un message privé direct envoyé par l'équipe de supervision DogDate à un membre :\n- Destinataire : ${recipientName} (${recipientSector})\n- Contexte / motif : ${topic}\n${currentDraft ? `- Brouillon ou indications : ${currentDraft}\n` : ''}Le message doit être poli, personnalisé, direct (2 à 4 phrases en français), prêt à être envoyé dans la messagerie de l'app.`;
       } else {
         const priority = typeof ctx.priority === 'string' ? ctx.priority.slice(0, 30) : 'info';
         const titleHint = typeof ctx.title === 'string' ? ctx.title.slice(0, 140) : '';
-        const draftHint = typeof ctx.draft === 'string' ? ctx.draft.slice(0, 800) : '';
+        const rawDraftHint =
+          typeof ctx.draft === 'string'
+            ? ctx.draft
+            : typeof ctx.objective === 'string'
+              ? ctx.objective
+              : '';
+        const draftHint = rawDraftHint.slice(0, 800);
         prompt = `Rédige un titre court et le texte d'une annonce officielle destinée à toute la communauté DogDate à Rennes Métropole :\n- Priorité : ${priority}\n- Idée de titre : ${titleHint || 'Nouveauté ou information communauté Rennes'}\n- Consignes / contexte : ${draftHint || 'Rappel convivial sur les rencontres bienveillantes, les balades et l’entraide entre membres'}\nProduis un titre accrocheur mais sobre (max 80 caractères) et un message clair en français (2 à 4 phrases).`;
       }
 
