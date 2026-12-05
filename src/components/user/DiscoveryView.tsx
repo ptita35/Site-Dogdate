@@ -23,8 +23,10 @@ import {
   LayoutGrid,
   MapPin,
   Sparkles,
+  HeartHandshake,
 } from 'lucide-react';
 import { BrandMark } from '../BrandLogo';
+import { useUiMode } from '../../contexts/UiModeContext';
 import {
   db,
   formatFirestoreErrorMessage,
@@ -45,6 +47,13 @@ import {
   RENNES_SECTORS,
   UserPrivateProfile,
 } from '../../types/dogdate';
+
+const CENTRAL_RENNES_SECTORS = new Set([
+  'Centre / Thabor',
+  'Saint-Martin / Canal',
+  'Gare / Sud-Gare',
+  'Mail / Bourg-l’Évêque',
+]);
 
 interface DiscoveryViewProps {
   currentUid: string;
@@ -94,6 +103,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   myProfile,
   onOpenConversation,
 }) => {
+  const { isSimplified } = useUiMode();
   const [profiles, setProfiles] = useState<DatingProfile[]>([]);
   const [mySwipes, setMySwipes] = useState<
     Record<string, 'like' | 'pass' | 'super_like'>
@@ -105,7 +115,8 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Filtres & mode d'affichage
+  // Filtres, proximité & mode d'affichage
+  const [proximityMode, setProximityMode] = useState<string>('ALL');
   const [showFilters, setShowFilters] = useState(false);
   const [sectorFilter, setSectorFilter] = useState<string>('Tous');
   const [sizeFilter, setSizeFilter] = useState<string>('Tous');
@@ -119,6 +130,8 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   const [viewMode, setViewMode] = useState<'deck' | 'grid'>('deck');
   const [deckIndex, setDeckIndex] = useState<number>(0);
   const [photoIndex, setPhotoIndex] = useState<number>(0);
+
+  const effectiveViewMode = isSimplified ? 'deck' : viewMode;
 
   // Modales Match, Info profil complet & Signalement
   const [matchedUser, setMatchedUser] = useState<{
@@ -213,31 +226,50 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     [profiles, incomingLikes]
   );
 
+  const mySector = myProfile?.sector || 'Centre / Thabor';
+
   const filteredProfiles = useMemo(() => {
     return profiles
       .filter((p) => {
         if (discoveryScope === 'unseen' && mySwipes[p.uid]) return false;
         if (discoveryScope === 'likes_received' && !incomingLikes[p.uid]) return false;
-        const age = Number(p.age) || 28;
-        if (age < minAge || age > maxAge) return false;
-        if (sectorFilter !== 'Tous' && p.sector !== sectorFilter) return false;
-        if (petFilter === 'with_dog' && (!p.hasDog || (p.dogs || []).length === 0)) {
+
+        // Menu déroulant "À proximité · Autour de moi"
+        if (proximityMode === 'NEAR_ME' && p.sector !== mySector) return false;
+        if (proximityMode === 'CENTRAL' && !CENTRAL_RENNES_SECTORS.has(p.sector)) {
           return false;
         }
-        if (petFilter === 'no_dog' && p.hasDog && (p.dogs || []).length > 0) {
+        if (
+          proximityMode !== 'ALL' &&
+          proximityMode !== 'NEAR_ME' &&
+          proximityMode !== 'CENTRAL' &&
+          p.sector !== proximityMode
+        ) {
           return false;
         }
-        if (sizeFilter !== 'Tous') {
-          const hasMatchingSize = (p.dogs || []).some(
-            (d) => d.size === (sizeFilter as DogSize)
-          );
-          if (!hasMatchingSize) return false;
-        }
-        if (energyFilter !== 'Toutes') {
-          const hasMatchingEnergy = (p.dogs || []).some(
-            (d) => d.energy === (energyFilter as DogEnergy)
-          );
-          if (!hasMatchingEnergy) return false;
+
+        if (!isSimplified) {
+          const age = Number(p.age) || 28;
+          if (age < minAge || age > maxAge) return false;
+          if (sectorFilter !== 'Tous' && p.sector !== sectorFilter) return false;
+          if (petFilter === 'with_dog' && (!p.hasDog || (p.dogs || []).length === 0)) {
+            return false;
+          }
+          if (petFilter === 'no_dog' && p.hasDog && (p.dogs || []).length > 0) {
+            return false;
+          }
+          if (sizeFilter !== 'Tous') {
+            const hasMatchingSize = (p.dogs || []).some(
+              (d) => d.size === (sizeFilter as DogSize)
+            );
+            if (!hasMatchingSize) return false;
+          }
+          if (energyFilter !== 'Toutes') {
+            const hasMatchingEnergy = (p.dogs || []).some(
+              (d) => d.energy === (energyFilter as DogEnergy)
+            );
+            if (!hasMatchingEnergy) return false;
+          }
         }
         return true;
       })
@@ -250,6 +282,9 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
     mySwipes,
     incomingLikes,
     discoveryScope,
+    proximityMode,
+    mySector,
+    isSimplified,
     minAge,
     maxAge,
     sectorFilter,
@@ -436,6 +471,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   };
 
   const resetFilters = () => {
+    setProximityMode('ALL');
     setSectorFilter('Tous');
     setSizeFilter('Tous');
     setEnergyFilter('Toutes');
@@ -446,13 +482,13 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   };
 
   const activeDeckProfile =
-    viewMode === 'deck' && filteredProfiles.length > 0
+    effectiveViewMode === 'deck' && filteredProfiles.length > 0
       ? filteredProfiles[deckIndex >= filteredProfiles.length ? 0 : deckIndex]
       : null;
 
   const keyHandlerRef = useRef({
     activeDeckProfile,
-    viewMode,
+    viewMode: effectiveViewMode,
     actionBusy,
     infoProfile,
     reportingProfile,
@@ -461,7 +497,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   });
   keyHandlerRef.current = {
     activeDeckProfile,
-    viewMode,
+    viewMode: effectiveViewMode,
     actionBusy,
     infoProfile,
     reportingProfile,
@@ -532,101 +568,146 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
   return (
     <div className="space-y-6">
       {/* En-tête de section & barre d'outils */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1">
-            Rennes Métropole · Affinités maîtres & chiens
-          </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100">
-            Découverte & Rencontres
-          </h1>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1">
+              Rennes Métropole · Rencontres entre personnes ayant l’amour des animaux en commun
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100">
+              {isSimplified ? 'Rencontres autour de vous' : 'Rencontres & Découverte'}
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {!isSimplified && (
+              <div className="flex flex-wrap items-center p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl gap-1">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('deck')}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    effectiveViewMode === 'deck'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 shrink-0" />
+                  Cartes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    effectiveViewMode === 'grid'
+                      ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                  Grille
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscoveryScope('unseen');
+                  setDeckIndex(0);
+                }}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  discoveryScope === 'unseen'
+                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                À découvrir
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscoveryScope('likes_received');
+                  setDeckIndex(0);
+                }}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer tabular-nums ${
+                  discoveryScope === 'likes_received'
+                    ? 'bg-white dark:bg-zinc-900 text-[#FF5A5F] shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                Vous ont liké ({likesReceivedCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscoveryScope('all');
+                  setDeckIndex(0);
+                }}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  discoveryScope === 'all'
+                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                Tous
+              </button>
+            </div>
+
+            {!isSimplified && (
+              <button
+                type="button"
+                onClick={() => setShowFilters((v) => !v)}
+                className={`min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                  showFilters
+                    ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#FF5A5F]'
+                    : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span>Filtres détaillés</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setViewMode('deck')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                viewMode === 'deck'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              Cartes
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Grille
-            </button>
+        {/* Barre À proximité avec menu déroulant "Autour de moi" + légende claire */}
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MapPin className="w-4 h-4 text-[#FF5A5F] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                À proximité · Autour de moi
+              </p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Légende : ciblez les personnes proches de votre quartier à Rennes ou explorez toute la métropole.
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setDiscoveryScope('unseen');
+          <div className="sm:w-72 w-full shrink-0">
+            <label htmlFor="proximity-select" className="sr-only">
+              Zone de proximité autour de moi
+            </label>
+            <select
+              id="proximity-select"
+              value={proximityMode}
+              onChange={(e) => {
+                setProximityMode(e.target.value);
                 setDeckIndex(0);
               }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                discoveryScope === 'unseen'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
+              className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-[#FAF9F7] dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs sm:text-sm font-medium focus:outline-none focus:border-[#FF5A5F]"
             >
-              À découvrir
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDiscoveryScope('likes_received');
-                setDeckIndex(0);
-              }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                discoveryScope === 'likes_received'
-                  ? 'bg-white dark:bg-zinc-900 text-[#FF5A5F] shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              Vous ont liké ({likesReceivedCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDiscoveryScope('all');
-                setDeckIndex(0);
-              }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                discoveryScope === 'all'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              Tous
-            </button>
+              <option value="ALL">Autour de moi : Toute la métropole</option>
+              <option value="NEAR_ME">Autour de moi : Mon quartier ({mySector})</option>
+              <option value="CENTRAL">Autour de moi : Rennes centre & proche</option>
+              {RENNES_SECTORS.map((s) => (
+                <option key={s} value={s}>
+                  Secteur · {s}
+                </option>
+              ))}
+            </select>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setShowFilters((v) => !v)}
-            className={`min-h-[40px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
-              showFilters
-                ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#FF5A5F]'
-                : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            Filtres
-          </button>
         </div>
       </div>
 
@@ -664,8 +745,8 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
         </div>
       )}
 
-      {/* Panneau de filtres */}
-      {showFilters && (
+      {/* Panneau de filtres (uniquement en Mode Basique) */}
+      {showFilters && !isSimplified && (
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
@@ -688,7 +769,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Gabarit du chien
+                Gabarit du compagnon
               </label>
               <select
                 value={sizeFilter}
@@ -706,7 +787,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Niveau d’énergie
+                Rythme / énergie
               </label>
               <select
                 value={energyFilter}
@@ -724,7 +805,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Situation animale
+                Point commun animal
               </label>
               <select
                 value={petFilter}
@@ -733,7 +814,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                 }
                 className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#FF5A5F]"
               >
-                <option value="all">Avec ou sans chien</option>
+                <option value="all">Avec ou sans animal</option>
                 <option value="with_dog">Avec chien uniquement</option>
                 <option value="no_dog">Sans animal</option>
               </select>
@@ -741,7 +822,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                Âge du maître ({minAge}–{maxAge} ans)
+                Âge de la personne ({minAge}–{maxAge} ans)
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -789,16 +870,15 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
       )}
 
       {loading ? (
-        <div className="max-w-md mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl overflow-hidden animate-pulse">
-          <div className="aspect-[3/4] bg-zinc-100 dark:bg-zinc-800" />
-          <div className="p-5 flex justify-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-            <div className="w-14 h-14 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-            <div className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-zinc-800" />
+        <div className="w-full max-w-[440px] mx-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl overflow-hidden animate-pulse">
+          <div className="aspect-[4/4] sm:aspect-[5/4] bg-zinc-100 dark:bg-zinc-800" />
+          <div className="p-5 space-y-3">
+            <div className="h-4 w-2/3 rounded bg-zinc-100 dark:bg-zinc-800" />
+            <div className="h-3 w-full rounded bg-zinc-100 dark:bg-zinc-800" />
           </div>
         </div>
       ) : filteredProfiles.length === 0 ? (
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-10 text-center max-w-xl mx-auto">
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-8 sm:p-10 text-center max-w-xl mx-auto">
           <div className="flex justify-center mb-4">
             <BrandMark size="lg" />
           </div>
@@ -808,27 +888,26 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
               : 'Aucun profil ne correspond à vos critères actuels'}
           </h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
-            Élargissez votre secteur rennais ou affichez de nouveau les profils
-            déjà parcourus.
+            Élargissez votre zone dans « À proximité · Autour de moi » ou réaffichez tous les profils.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <button
               type="button"
               onClick={resetFilters}
-              className="px-4 py-2.5 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#FF5A5F] hover:bg-[#E8484D] text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               Réinitialiser les filtres
             </button>
             <button
               type="button"
               onClick={() => setDiscoveryScope('all')}
-              className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer"
+              className="min-h-[42px] px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer"
             >
               Voir tous les profils
             </button>
           </div>
         </div>
-      ) : viewMode === 'deck' ? (
+      ) : effectiveViewMode === 'deck' ? (
         (() => {
           const safeIndex = deckIndex >= filteredProfiles.length ? 0 : deckIndex;
           const activeProfile = filteredProfiles[safeIndex];
@@ -840,8 +919,8 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
           const allPhotos = Array.from(
             new Set(
               [
-                ...(activeProfile.photos || []),
                 activeProfile.photoUrl,
+                ...(activeProfile.photos || []),
                 ...(activeProfile.dogs || []).map((d) => d.photoUrl),
               ].filter((url): url is string => Boolean(url && url.trim()))
             )
@@ -853,10 +932,10 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
           const photoSrc = allPhotos[safePhotoIdx];
 
           return (
-            <div className="max-w-md mx-auto space-y-5">
-              {/* Carte style app Android DogDate */}
+            <div className="w-full max-w-[440px] mx-auto space-y-4">
+              {/* Carte flashcard mieux proportionnée & adaptée aux grandes polices système */}
               <article className="bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-[28px] overflow-hidden shadow-md">
-                <div className="relative aspect-[3/4] sm:aspect-[4/4] bg-zinc-900 overflow-hidden select-none">
+                <div className="relative aspect-[4/4] sm:aspect-[5/4] bg-zinc-900 overflow-hidden select-none">
                   <img
                     src={photoSrc}
                     alt={activeProfile.displayName}
@@ -899,9 +978,9 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                   )}
 
                   {/* Barre supérieure discrète sur photo */}
-                  <div className="absolute top-0 left-0 right-0 pt-5 px-4 pb-4 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/55 to-transparent">
+                  <div className="absolute top-0 left-0 right-0 pt-5 px-4 pb-4 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/60 to-transparent">
                     <div className="text-xs font-semibold text-white/95 tabular-nums">
-                      <span>{compatibility} % compatibilité</span>
+                      <span>{compatibility} % affinité</span>
                       {receivedLike === 'super_like' && (
                         <span> · Vous a Super Liké</span>
                       )}
@@ -913,141 +992,203 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setInfoProfile(activeProfile)}
-                      title="Infos du profil et du chien"
+                      title="Ouvrir la fiche détaillée"
                       aria-label={`Voir les informations complètes de ${activeProfile.displayName}`}
-                      className="w-10 h-10 rounded-full bg-black/45 backdrop-blur-md hover:bg-black/65 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      className="min-w-[40px] min-h-[40px] px-2.5 rounded-full bg-black/50 backdrop-blur-md hover:bg-black/70 text-white text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer shrink-0"
                     >
-                      <Info className="w-5 h-5" />
+                      <Info className="w-4 h-4 shrink-0" />
+                      <span className="hidden sm:inline">Fiche</span>
                     </button>
                   </div>
 
-                  {/* Identité Maître + Chien + Secteur directement sur la carte */}
-                  <div className="absolute bottom-0 left-0 right-0 z-20 p-5 pt-16 bg-gradient-to-t from-black/90 via-black/55 to-transparent text-white">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-display text-2xl sm:text-3xl font-bold truncate">
+                  {/* Identité de la personne uniquement sur la photo pour préserver le cadrage */}
+                  <div className="absolute bottom-0 left-0 right-0 z-20 p-4 sm:p-5 pt-14 bg-gradient-to-t from-black/85 via-black/45 to-transparent text-white">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h2 className="font-display text-2xl sm:text-3xl font-bold break-words">
                         {activeProfile.displayName}
-                        {activeProfile.age ? `, ${activeProfile.age}` : ''}
+                        {activeProfile.age ? `, ${activeProfile.age} ans` : ''}
                       </h2>
                       {activeProfile.certifiedMaster && (
                         <span
-                          title="Maître certifié"
+                          title="Profil vérifié"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-[#4DB6AC] shrink-0"
                         >
-                          <ShieldCheck className="w-4 h-4" />
-                          Certifié
+                          <ShieldCheck className="w-4 h-4 shrink-0" />
+                          Vérifié
                         </span>
                       )}
                     </div>
-
-                    <p className="text-sm font-medium text-white/95 mt-1 truncate">
-                      {mainDog
-                        ? `Avec ${mainDog.name} · ${mainDog.breed || 'Chien'} · ${mainDog.size} · ${mainDog.energy}`
-                        : 'Passionné des chiens sans animal'}
-                    </p>
-
-                    <p className="text-xs text-white/80 mt-1 flex items-center gap-1.5 truncate">
+                    <p className="text-xs sm:text-sm text-white/90 mt-1 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 shrink-0" />
                       <span>{activeProfile.sector || 'Rennes Métropole'}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="truncate">
-                        {activeProfile.lookingFor || 'Balades & rencontres'}
-                      </span>
                     </p>
-
-                    {activeProfile.bio && (
-                      <p className="text-xs text-white/85 mt-2.5 line-clamp-2 leading-relaxed">
-                        {activeProfile.bio}
-                      </p>
-                    )}
                   </div>
                 </div>
 
-                {/* Barre d'actions tactiles façon DogDate Android : Rewind / Passer / Super Like / J'aime / Message */}
-                <div className="px-4 py-4 bg-white dark:bg-zinc-900 flex items-center justify-between sm:justify-center gap-2.5 sm:gap-4">
+                {/* Corps de la flashcard sous la photo : lisible et extensible pour grandes polices */}
+                <div className="p-4 sm:p-5 space-y-3 bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-[#FF5A5F]">
+                      Ce qu’elle / il recherche
+                    </p>
+                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      {activeProfile.lookingFor || 'Rencontres & balades conviviales'}
+                    </p>
+                  </div>
+
+                  <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                    {activeProfile.bio ||
+                      'Enthousiaste à l’idée de faire de belles rencontres à Rennes autour d’une passion commune pour les animaux.'}
+                  </p>
+
+                  <div className="p-3 rounded-2xl bg-[#FAF9F7] dark:bg-zinc-800/70 border border-zinc-200/70 dark:border-zinc-700/70 flex items-start gap-2.5">
+                    <HeartHandshake className="w-4 h-4 text-[#00897B] dark:text-[#4DB6AC] mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold text-[#00897B] dark:text-[#4DB6AC]">
+                        Point commun animal
+                      </p>
+                      <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-snug">
+                        {mainDog
+                          ? `Partage son quotidien avec ${mainDog.name} (${mainDog.breed || 'Chien'}, ${mainDog.size}, ${mainDog.energy})`
+                          : 'Aime les animaux · sans chien actuellement'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Barre d'actions tactiles avec légendes claires sous chaque bouton */}
+                <div className="px-3 sm:px-5 py-4 bg-white dark:bg-zinc-900 flex flex-wrap items-start justify-around sm:justify-center gap-2 sm:gap-4">
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleRewind()}
                     title="Revenir en arrière"
                     aria-label="Revenir au profil précédent"
-                    className="w-11 h-11 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-700 text-amber-500 flex items-center justify-center transition-transform active:scale-95 cursor-pointer disabled:opacity-40"
+                    className="flex flex-col items-center gap-1 group cursor-pointer disabled:opacity-40"
                   >
-                    <RotateCcw className="w-4 h-4" />
+                    <span
+                      className={`${
+                        isSimplified ? 'w-12 h-12' : 'w-11 h-11'
+                      } rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 group-hover:bg-zinc-50 dark:group-hover:bg-zinc-700 text-amber-500 flex items-center justify-center transition-transform active:scale-95`}
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </span>
+                    <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Retour
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleSwipe(activeProfile, 'pass', true)}
-                    title="Passer"
+                    title="Passer ce profil"
                     aria-label="Passer ce profil"
-                    className={`w-14 h-14 rounded-full border flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-sm ${
-                      myDecision === 'pass'
-                        ? 'border-zinc-400 bg-zinc-100 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100'
-                        : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-700 text-[#FF5A5F]'
-                    }`}
+                    className="flex flex-col items-center gap-1 group cursor-pointer disabled:opacity-40"
                   >
-                    <X className="w-7 h-7" />
+                    <span
+                      className={`${
+                        isSimplified ? 'w-15 h-15' : 'w-14 h-14'
+                      } rounded-full border flex items-center justify-center transition-transform active:scale-95 shadow-sm ${
+                        myDecision === 'pass'
+                          ? 'border-zinc-400 bg-zinc-100 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100'
+                          : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 group-hover:bg-zinc-50 dark:group-hover:bg-zinc-700 text-[#FF5A5F]'
+                      }`}
+                    >
+                      <X className="w-7 h-7" />
+                    </span>
+                    <span className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
+                      Passer
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleSwipe(activeProfile, 'super_like', true)}
-                    title="Super Like"
+                    title="Envoyer un coup de cœur Super Like"
                     aria-label="Envoyer un Super Like"
-                    className={`w-12 h-12 rounded-full border flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-sm ${
-                      myDecision === 'super_like'
-                        ? 'bg-[#00897B] border-[#00897B] text-white'
-                        : 'border-[#00897B]/30 bg-[#00897B]/10 hover:bg-[#00897B]/20 text-[#00897B] dark:text-[#4DB6AC]'
-                    }`}
+                    className="flex flex-col items-center gap-1 group cursor-pointer disabled:opacity-40"
                   >
-                    <Star className="w-5 h-5" />
+                    <span
+                      className={`${
+                        isSimplified ? 'w-13 h-13' : 'w-12 h-12'
+                      } rounded-full border flex items-center justify-center transition-transform active:scale-95 shadow-sm ${
+                        myDecision === 'super_like'
+                          ? 'bg-[#00897B] border-[#00897B] text-white'
+                          : 'border-[#00897B]/30 bg-[#00897B]/10 group-hover:bg-[#00897B]/20 text-[#00897B] dark:text-[#4DB6AC]'
+                      }`}
+                    >
+                      <Star className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#00897B] dark:text-[#4DB6AC]">
+                      Super
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleSwipe(activeProfile, 'like', true)}
-                    title="J'aime"
+                    title="J'aime ce profil"
                     aria-label="Aimer ce profil"
-                    className={`w-15 h-15 rounded-full flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-md ${
-                      myDecision === 'like'
-                        ? 'bg-[#00897B] text-white'
-                        : 'bg-[#FF5A5F] hover:bg-[#E8484D] text-white'
-                    }`}
+                    className="flex flex-col items-center gap-1 group cursor-pointer disabled:opacity-40"
                   >
-                    <Heart className="w-7 h-7" />
+                    <span
+                      className={`${
+                        isSimplified ? 'w-16 h-16' : 'w-15 h-15'
+                      } rounded-full flex items-center justify-center transition-transform active:scale-95 shadow-md ${
+                        myDecision === 'like'
+                          ? 'bg-[#00897B] text-white'
+                          : 'bg-[#FF5A5F] group-hover:bg-[#E8484D] text-white'
+                      }`}
+                    >
+                      <Heart className="w-7 h-7" />
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#FF5A5F]">
+                      J’aime
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => void handleDirectChat(activeProfile)}
-                    title="Envoyer un message"
+                    title="Écrire un message directement"
                     aria-label={`Écrire à ${activeProfile.displayName}`}
-                    className="w-11 h-11 rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-700 text-[#00897B] dark:text-[#4DB6AC] flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
+                    className="flex flex-col items-center gap-1 group cursor-pointer"
                   >
-                    <MessageCircle className="w-4 h-4" />
+                    <span
+                      className={`${
+                        isSimplified ? 'w-12 h-12' : 'w-11 h-11'
+                      } rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 group-hover:bg-zinc-50 dark:group-hover:bg-zinc-700 text-[#00897B] dark:text-[#4DB6AC] flex items-center justify-center transition-transform active:scale-95`}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                    </span>
+                    <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Écrire
+                    </span>
                   </button>
                 </div>
               </article>
 
-              <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 px-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400 px-2">
                 <span className="tabular-nums">
-                  Carte {safeIndex + 1} sur {filteredProfiles.length}
+                  Profil {safeIndex + 1} sur {filteredProfiles.length}
                 </span>
                 <button
                   type="button"
                   onClick={() => setInfoProfile(activeProfile)}
                   className="font-semibold text-[#00897B] dark:text-[#4DB6AC] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Info className="w-3.5 h-3.5" />
-                  Fiche détaillée & signalement
+                  <Info className="w-3.5 h-3.5 shrink-0" />
+                  <span>Voir toute la fiche & signaler</span>
                 </button>
               </div>
-              <p className="hidden sm:block text-center text-[11px] text-zinc-400 dark:text-zinc-500">
-                Raccourcis clavier : ← Passer · ↑ Super Like · → J’aime · I Infos
-              </p>
+              {!isSimplified && (
+                <p className="hidden sm:block text-center text-[11px] text-zinc-400 dark:text-zinc-500">
+                  Légende raccourcis : ← Passer · ↑ Super Like · → J’aime · I Fiche complète
+                </p>
+              )}
             </div>
           );
         })()
@@ -1116,37 +1257,40 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                   </div>
 
                   <div className="p-5 space-y-2.5">
+                    <p className="text-xs font-semibold text-[#FF5A5F]">
+                      {profile.lookingFor || 'Rencontres & balades conviviales'}
+                    </p>
+
+                    <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed line-clamp-3">
+                      {profile.bio ||
+                        'Enthousiaste à l’idée de faire de belles rencontres à Rennes autour d’une passion commune pour les animaux.'}
+                    </p>
+
                     {mainDog ? (
-                      <div className="text-xs text-zinc-600 dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                          {mainDog.name} ({mainDog.breed || 'Chien'})
+                      <div className="text-xs text-zinc-600 dark:text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 border-t border-zinc-100 dark:border-zinc-800">
+                        <span className="font-semibold text-[#00897B] dark:text-[#4DB6AC]">
+                          Point commun :
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{mainDog.size}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{mainDog.energy}</span>
+                        <span>
+                          {mainDog.name} ({mainDog.breed || 'Chien'}) · {mainDog.size} · {mainDog.energy}
+                        </span>
                       </div>
                     ) : (
-                      <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC]">
-                        Passionné des chiens sans animal
+                      <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] pt-1 border-t border-zinc-100 dark:border-zinc-800">
+                        Passionné(e) des animaux sans chien
                       </p>
                     )}
-
-                    <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed line-clamp-2">
-                      {profile.bio ||
-                        'Amateur de promenades conviviales dans les parcs de Rennes Métropole.'}
-                    </p>
                   </div>
                 </div>
 
-                <div className="px-5 pb-5 pt-1 flex items-center justify-between gap-2">
+                <div className="px-5 pb-5 pt-1 flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleSwipe(profile, 'pass')}
                     title="Passer"
                     aria-label={`Passer ${profile.displayName}`}
-                    className={`min-h-[42px] min-w-[42px] rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                    className={`min-h-[42px] min-w-[42px] px-2.5 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
                       myDecision === 'pass'
                         ? 'border-zinc-400 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100'
                         : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
@@ -1161,27 +1305,27 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                     onClick={() => void handleSwipe(profile, 'super_like')}
                     title="Super Like"
                     aria-label={`Super Liker ${profile.displayName}`}
-                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                       myDecision === 'super_like'
                         ? 'bg-[#00897B] border-[#00897B] text-white'
                         : 'border-[#00897B]/30 bg-[#00897B]/10 hover:bg-[#00897B]/20 text-[#00897B] dark:text-[#4DB6AC]'
                     }`}
                   >
-                    <Star className="w-4 h-4" />
-                    Super Like
+                    <Star className="w-4 h-4 shrink-0" />
+                    Super
                   </button>
 
                   <button
                     type="button"
                     disabled={actionBusy}
                     onClick={() => void handleSwipe(profile, 'like')}
-                    className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 min-h-[42px] px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       myDecision === 'like'
                         ? 'bg-[#00897B] text-white'
                         : 'bg-[#FF5A5F] hover:bg-[#E8484D] text-white'
                     }`}
                   >
-                    <Heart className="w-4 h-4" />
+                    <Heart className="w-4 h-4 shrink-0" />
                     {myDecision === 'like' ? 'Liké' : 'J’aime'}
                   </button>
 
@@ -1190,7 +1334,7 @@ export const DiscoveryView: React.FC<DiscoveryViewProps> = ({
                     onClick={() => void handleDirectChat(profile)}
                     title="Envoyer un message"
                     aria-label={`Écrire à ${profile.displayName}`}
-                    className="min-h-[42px] min-w-[42px] rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center transition-colors cursor-pointer"
+                    className="min-h-[42px] min-w-[42px] px-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4" />
                   </button>

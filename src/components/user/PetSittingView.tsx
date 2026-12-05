@@ -344,12 +344,21 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
     [offers]
   );
 
+  const mySector = myProfile?.sector || RENNES_SECTORS[0];
+
   const filteredOffers = useMemo(() => {
     return offers.filter((offer) => {
       const absence = isAbsenceRequest(offer.serviceType);
       if (feedFilter === 'sitters' && absence) return false;
       if (feedFilter === 'absences' && !absence) return false;
-      if (sectorFilter !== 'ALL' && offer.sector !== sectorFilter) return false;
+      if (sectorFilter === 'NEAR_ME' && offer.sector !== mySector) return false;
+      if (
+        sectorFilter !== 'ALL' &&
+        sectorFilter !== 'NEAR_ME' &&
+        offer.sector !== sectorFilter
+      ) {
+        return false;
+      }
       if (eveningsOnly) {
         const hay = `${offer.serviceType} ${offer.availability} ${offer.description}`.toLowerCase();
         if (
@@ -363,7 +372,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
       }
       return true;
     });
-  }, [offers, feedFilter, sectorFilter, eveningsOnly]);
+  }, [offers, feedFilter, sectorFilter, mySector, eveningsOnly]);
 
   return (
     <div className="space-y-6">
@@ -616,11 +625,11 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
         <div className="lg:col-span-8 space-y-6">
           <section className="space-y-4">
             <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl w-fit">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl w-full md:w-fit">
                 <button
                   type="button"
                   onClick={() => setFeedFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                     feedFilter === 'all'
                       ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
                       : 'text-zinc-600 dark:text-zinc-400'
@@ -631,7 +640,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setFeedFilter('sitters')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                     feedFilter === 'sitters'
                       ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
                       : 'text-zinc-600 dark:text-zinc-400'
@@ -642,7 +651,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setFeedFilter('absences')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                     feedFilter === 'absences'
                       ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
                       : 'text-zinc-600 dark:text-zinc-400'
@@ -658,7 +667,8 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   onChange={(e) => setSectorFilter(e.target.value)}
                   className="min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
                 >
-                  <option value="ALL">Tous secteurs Rennes</option>
+                  <option value="ALL">À proximité : Tous secteurs</option>
+                  <option value="NEAR_ME">Autour de moi ({mySector})</option>
                   {RENNES_SECTORS.map((s) => (
                     <option key={s} value={s}>
                       {s}
@@ -666,7 +676,7 @@ export const PetSittingView: React.FC<PetSittingViewProps> = ({
                   ))}
                 </select>
 
-                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer whitespace-nowrap">
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={eveningsOnly}

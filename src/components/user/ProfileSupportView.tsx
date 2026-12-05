@@ -25,9 +25,13 @@ import {
   ChevronDown,
   Moon,
   Sun,
+  SlidersHorizontal,
+  Sparkles,
+  Check,
 } from 'lucide-react';
 import { useBrandLogo } from '../../contexts/LogoContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useUiMode } from '../../contexts/UiModeContext';
 import { BrandMark } from '../BrandLogo';
 import {
   auth,
@@ -59,14 +63,24 @@ import {
 interface ProfileSupportViewProps {
   firebaseUser: User;
   myProfile: UserPrivateProfile | null;
+  onOpenOnboarding?: () => void;
 }
+
+const LOOKING_FOR_SUGGESTIONS = [
+  'Rencontres & balades conviviales',
+  'Rencontres sérieuses',
+  'Nouvelles amitiés locales',
+  'Sorties entre passionnés d’animaux',
+];
 
 export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
   firebaseUser,
   myProfile,
+  onOpenOnboarding,
 }) => {
   const { openPicker } = useBrandLogo();
   const { isDark, toggleTheme } = useTheme();
+  const { isSimplified, setUiMode } = useUiMode();
   const [displayName, setDisplayName] = useState(
     myProfile?.displayName || firebaseUser.displayName || ''
   );
@@ -77,7 +91,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
   const [phoneNumber, setPhoneNumber] = useState(myProfile?.phoneNumber || '');
   const [bio, setBio] = useState(myProfile?.bio || '');
   const [lookingFor, setLookingFor] = useState(
-    myProfile?.lookingFor || 'Balades et rencontres canines'
+    myProfile?.lookingFor || 'Rencontres & balades conviviales'
   );
   const [photoUrl, setPhotoUrl] = useState(
     myProfile?.photoUrl || firebaseUser.photoURL || ''
@@ -123,37 +137,32 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
     {
       question: 'Comment fonctionnent les rencontres, le Super Like et l’onglet « Vous ont liké » ?',
       answer:
-        'En mode Découverte, le score de compatibilité prend en compte votre secteur à Rennes, la présence d’un compagnon ainsi que le gabarit et le niveau d’énergie de vos chiens. Vous pouvez passer sur l’onglet « Vous ont liké » pour retrouver directement les membres qui apprécient déjà votre profil. En cas de Like réciproque ou de Super Like, la conversation s’ouvre automatiquement dans la messagerie.',
+        'DogDate privilégie avant tout la rencontre entre personnes qui partagent l’amour des animaux. Le score de compatibilité tient compte de votre quartier à Rennes, de votre profil et de votre lien avec les animaux. L’onglet « Vous ont liké » affiche les personnes déjà intéressées, et un Like réciproque ouvre directement la discussion.',
     },
     {
       question: 'Puis-je utiliser DogDate si je n’ai pas de chien ?',
       answer:
-        'Oui, tout à fait. Décochez simplement « J’ai un ou plusieurs chiens » dans votre profil ci-dessus : vous apparaîtrez comme passionné des chiens et pourrez rejoindre des balades collectives ou proposer votre aide pour des gardes ponctuelles.',
+        'Oui, tout à fait. Décochez simplement « J’ai un ou plusieurs chiens » dans vos paramètres ci-dessus : vous apparaîtrez comme passionné(e) des animaux et pourrez rencontrer les membres à Rennes librement.',
     },
     {
-      question: 'Quelles informations puis-je afficher sur la fiche de mon chien ?',
+      question: 'Quelle est la différence entre Mode Basique et Mode Simplifié ?',
       answer:
-        'Tout comme dans l’application mobile, chaque fiche chien permet d’indiquer le prénom, la race, l’âge, le gabarit, le niveau d’énergie, le tempérament (sociable, joueur, calme…), la photo ainsi que les mentions Vacciné et Stérilisé visibles sur votre carte Découverte.',
+        'Le Mode Basique donne accès à toutes les fonctionnalités (vue grille, filtres détaillés, parcs en direct, alertes, garde de chien). Le Mode Simplifié épure l’écran avec 3 onglets essentiels (Rencontres, Messages, Paramètres / Profil) et des boutons plus grands pour éviter de s’y perdre.',
     },
     {
       question: 'Comment fonctionne la garde de chien lors d’une soirée ou d’une absence ?',
       answer:
-        'Dans l’onglet Pet-Sitting, vous pouvez soit publier un besoin de garde si vous vous absentez (soirée, week-end, déplacement), soit proposer votre disponibilité comme garde de confiance. Contactez ensuite directement la personne via la messagerie pour organiser une première rencontre en parc.',
-    },
-    {
-      question: 'À quoi servent les onglets Parcs en direct, Alertes terrain et SOS Chien perdu ?',
-      answer:
-        'L’espace Parcs & Vie locale permet d’indiquer votre présence en temps réel dans les parcs rennais (Thabor, Prairies Saint-Martin, Gayeulles…), d’organiser des balades en groupe, de prévenir la communauté en cas de danger sur un chemin et de diffuser immédiatement une alerte SOS si un chien s’égare.',
+        'En Mode Basique, l’onglet Garde de chien vous permet de publier un besoin ponctuel (soirée, dîner, week-end) ou de proposer votre disponibilité comme garde de confiance à Rennes.',
     },
     {
       question: 'Mes coordonnées personnelles sont-elles visibles des autres membres ?',
       answer:
-        'Non. Votre adresse e-mail, votre numéro de téléphone et vos références de certification (I-CAD ou attestation) restent strictement privés dans votre compte et ne sont jamais copiés sur votre fiche publique de rencontre.',
+        'Non. Votre adresse e-mail, votre numéro de téléphone et vos justificatifs restent strictement privés dans votre compte et ne sont jamais affichés sur votre carte de rencontre.',
     },
     {
-      question: 'Comment activer le mode sombre ou mettre mon profil en pause ?',
+      question: 'Comment changer le logo, activer le mode sombre ou mettre mon profil en pause ?',
       answer:
-        'Vous pouvez basculer entre le mode clair et le mode sombre à tout moment depuis l’icône lune/soleil de la barre supérieure, le menu Sommaire ou la carte « Mode sombre / Mode clair » sur cette page. Pour masquer temporairement votre profil en Découverte, cliquez sur « Mettre mon profil en pause » ci-dessus.',
+        'Vous pouvez changer le thème (clair/sombre), choisir le logo de l’application ou mettre votre profil en pause à tout moment depuis cette page « Paramètres / Profil » ou via le menu 3 lignes en haut à gauche.',
     },
   ];
 
@@ -164,7 +173,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
     setSector(myProfile.sector || RENNES_SECTORS[0]);
     setPhoneNumber(myProfile.phoneNumber || '');
     setBio(myProfile.bio || '');
-    setLookingFor(myProfile.lookingFor || 'Balades et rencontres canines');
+    setLookingFor(myProfile.lookingFor || 'Rencontres & balades conviviales');
     setPhotoUrl(myProfile.photoUrl || firebaseUser.photoURL || '');
     setHasDog(myProfile.hasDog ?? true);
     setIsPaused(myProfile.isPaused ?? false);
@@ -440,12 +449,12 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
   return (
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1">
-            Coordonnées strictement privées dans votre compte · Profil public séparé
+            Réglages de l’application & fiche personnelle · Coordonnées privées protégées
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100">
-            Mon Profil & Assistance
+            Paramètres / Profil
           </h1>
         </div>
 
@@ -456,7 +465,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             setIsPaused(next);
             void handleSaveProfile(undefined, next);
           }}
-          className={`min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
             isPaused
               ? 'border-[#00897B] bg-[#00897B]/10 text-[#00695C] dark:text-[#4DB6AC]'
               : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800'
@@ -464,17 +473,84 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
         >
           {isPaused ? (
             <>
-              <PlayCircle className="w-4 h-4" />
-              Réactiver mon profil (en pause)
+              <PlayCircle className="w-4 h-4 shrink-0" />
+              <span>Réactiver mon profil (en pause)</span>
             </>
           ) : (
             <>
-              <PauseCircle className="w-4 h-4" />
-              Mettre mon profil en pause
+              <PauseCircle className="w-4 h-4 shrink-0" />
+              <span>Mettre mon profil en pause</span>
             </>
           )}
         </button>
       </div>
+
+      {/* Choix du mode Basique vs Simplifié toujours accessible en haut des Paramètres */}
+      <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+              <SlidersHorizontal className="w-5 h-5 text-[#FF5A5F] shrink-0" />
+              <span>Mode d’affichage de l’application</span>
+            </h2>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Choisissez entre toutes les options de la plateforme ou une interface épurée à 3 onglets pour aller droit au but sans vous perdre.
+            </p>
+          </div>
+          {onOpenOnboarding && (
+            <button
+              type="button"
+              onClick={onOpenOnboarding}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#FF5A5F] shrink-0" />
+              <span>Relancer le guide de bienvenue</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setUiMode('basic')}
+            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-1.5 ${
+              !isSimplified
+                ? 'border-[#FF5A5F] bg-[#FF5A5F]/5 ring-2 ring-[#FF5A5F]/20'
+                : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-base font-bold text-zinc-900 dark:text-zinc-100">
+                Mode Basique (Complet)
+              </span>
+              {!isSimplified && <Check className="w-4 h-4 text-[#FF5A5F] shrink-0" />}
+            </div>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Toutes les fonctionnalités : cartes & grille, filtres avancés, parcs en direct, balades collectives, garde de chien et tickets support.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setUiMode('simplified')}
+            className={`p-4 rounded-2xl border text-left transition-all cursor-pointer space-y-1.5 ${
+              isSimplified
+                ? 'border-[#00897B] bg-[#00897B]/5 ring-2 ring-[#00897B]/20'
+                : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-base font-bold text-zinc-900 dark:text-zinc-100">
+                Mode Simplifié (Essentiel)
+              </span>
+              {isSimplified && <Check className="w-4 h-4 text-[#00897B] shrink-0" />}
+            </div>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Seulement 3 rubriques simples (Rencontres, Messages, Paramètres), textes très lisibles et boutons agrandis avec légendes.
+            </p>
+          </button>
+        </div>
+      </section>
 
       {statusMsg && (
         <div className="p-4 rounded-2xl bg-[#00897B]/10 border border-[#00897B]/30 text-sm text-[#00695C] dark:text-[#4DB6AC] font-medium">
@@ -488,19 +564,24 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Formulaire Profil Maître + Chiens */}
+        {/* Formulaire Profil Personnel + Point commun animal */}
         <form
           onSubmit={(e) => void handleSaveProfile(e)}
           className="lg:col-span-7 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-6"
         >
-          <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4">
-            <h2 className="font-display text-xl font-bold text-zinc-900 dark:text-zinc-100">
-              Informations Maître
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-4">
+            <div>
+              <h2 className="font-display text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                Votre fiche personnelle
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Ce que les autres membres verront en premier pour faire connaissance avec vous.
+              </p>
+            </div>
             {myProfile?.certifiedMaster && (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-[#4DB6AC]">
-                <ShieldCheck className="w-4 h-4" />
-                Maître certifié
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                Profil vérifié
               </span>
             )}
           </div>
@@ -639,9 +720,9 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Ce que vous recherchez
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              Ce que vous recherchez sur DogDate
             </label>
             <input
               type="text"
@@ -650,28 +731,52 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               onChange={(e) => setLookingFor(e.target.value)}
               className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
             />
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {LOOKING_FOR_SUGGESTIONS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setLookingFor(item)}
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${
+                    lookingFor === item
+                      ? 'border-[#FF5A5F] bg-[#FF5A5F]/10 text-[#C9383D] dark:text-[#FF8A8E]'
+                      : 'border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Légende : indiquez si vous cherchez une relation amoureuse, amicale ou des balades conviviales.
+            </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-              Présentation
+              Présentation personnelle
             </label>
             <textarea
               rows={3}
               maxLength={800}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="Parlez de vos habitudes de balade à Rennes, de votre chien ou de votre passion…"
+              placeholder="Parlez de vous, de ce que vous aimez à Rennes et de votre lien avec les animaux…"
               className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm"
             />
           </div>
 
-          {/* Section Chiens */}
+          {/* Section Point commun animal */}
           <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                Mes chiens ({dogs.length})
-              </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                  Votre lien avec les animaux ({dogs.length})
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Point commun affiché sur votre fiche — facultatif si vous n’avez pas d’animal.
+                </p>
+              </div>
               <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer">
                 <input
                   type="checkbox"
@@ -876,8 +981,8 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
 
         {/* Colonne Apparence, Identité visuelle, Certification Maître & Tickets Support */}
         <div className="lg:col-span-5 space-y-6">
-          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-amber-400 flex items-center justify-center shrink-0">
                 {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </div>
@@ -885,7 +990,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
                 <h2 className="font-display text-sm font-bold text-zinc-900 dark:text-zinc-100">
                   Apparence · {isDark ? 'Mode sombre' : 'Mode clair'}
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   {isDark
                     ? 'Confort visuel nocturne activé'
                     : 'Interface lumineuse par défaut'}
@@ -895,7 +1000,7 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             <button
               type="button"
               onClick={toggleTheme}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               {isDark ? (
                 <>
@@ -911,29 +1016,29 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
             </button>
           </section>
 
-          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
               <BrandMark size="md" />
               <div className="min-w-0">
                 <h2 className="font-display text-sm font-bold text-zinc-900 dark:text-zinc-100">
                   Logo de l’application
                 </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                  Identique sur tout votre espace DogDate
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Personnalisez l’icône affichée sur l’accueil et l’écran d’accueil de votre appareil.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={openPicker}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 cursor-pointer shrink-0"
             >
               Choisir le logo
             </button>
           </section>
 
-          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5 min-w-0">
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
               <div className="w-10 h-10 rounded-xl bg-[#00897B]/10 text-[#00897B] dark:text-[#4DB6AC] flex items-center justify-center shrink-0">
                 <MessageSquarePlus className="w-5 h-5" />
               </div>
@@ -950,148 +1055,170 @@ export const ProfileSupportView: React.FC<ProfileSupportViewProps> = ({
               href="https://forms.gle/mZujSYMF34VerkMz6"
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors"
             >
               <span>Donner mon avis</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </section>
 
-          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
-            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
-              Certification Maître DogDate
-            </h2>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              Vos justificatifs restent strictement confidentiels dans votre dossier privé
-              et ne sont jamais publiés sur votre fiche de rencontre.
-            </p>
-            <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-              Statut actuel :{' '}
-              <span className="text-[#00897B] dark:text-[#4DB6AC]">
-                {myProfile?.certifiedMaster
-                  ? 'Validé'
-                  : myProfile?.certificationStatus === 'pending'
-                    ? 'En cours de vérification'
-                    : myProfile?.certificationStatus === 'rejected'
-                      ? 'Refusé — à compléter'
-                      : 'Non demandé'}
-              </span>
-            </p>
-
-            {myProfile?.certificationRejectionReason && (
-              <p className="text-xs text-[#C9383D] dark:text-[#FF8A8E]">
-                Motif : {myProfile.certificationRejectionReason}
-              </p>
-            )}
-
-            <input
-              type="text"
-              maxLength={500}
-              value={certProofRef}
-              onChange={(e) => setCertProofRef(e.target.value)}
-              placeholder="Référence I-CAD / numéro de puce ou attestation"
-              className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
-            />
-            <textarea
-              rows={2}
-              maxLength={1000}
-              value={certNote}
-              onChange={(e) => setCertNote(e.target.value)}
-              placeholder="Précisions pour le superviseur…"
-              className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
-            />
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleSaveProfile(undefined, undefined, true)}
-              className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Soumettre ma demande de certification
-            </button>
-          </section>
-
-          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
+          {!isSimplified && (
+            <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
               <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                Assistance & Tickets
+                Vérification & Certification
+              </h2>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                Vos justificatifs restent strictement confidentiels dans votre dossier privé
+                et ne sont jamais publiés sur votre fiche de rencontre.
+              </p>
+              <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                Statut actuel :{' '}
+                <span className="text-[#00897B] dark:text-[#4DB6AC]">
+                  {myProfile?.certifiedMaster
+                    ? 'Validé'
+                    : myProfile?.certificationStatus === 'pending'
+                      ? 'En cours de vérification'
+                      : myProfile?.certificationStatus === 'rejected'
+                        ? 'Refusé — à compléter'
+                        : 'Non demandé'}
+                </span>
+              </p>
+
+              {myProfile?.certificationRejectionReason && (
+                <p className="text-xs text-[#C9383D] dark:text-[#FF8A8E]">
+                  Motif : {myProfile.certificationRejectionReason}
+                </p>
+              )}
+
+              <input
+                type="text"
+                maxLength={500}
+                value={certProofRef}
+                onChange={(e) => setCertProofRef(e.target.value)}
+                placeholder="Référence I-CAD / numéro de puce ou attestation"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
+              />
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={certNote}
+                onChange={(e) => setCertNote(e.target.value)}
+                placeholder="Précisions pour le superviseur…"
+                className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
+              />
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSaveProfile(undefined, undefined, true)}
+                className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                Soumettre ma demande de vérification
+              </button>
+            </section>
+          )}
+
+          <section className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                {isSimplified ? 'Besoin d’aide ?' : 'Assistance & Tickets'}
               </h2>
               <a
                 href="mailto:dogdate@netc.fr"
                 className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] inline-flex items-center gap-1 hover:underline"
               >
-                <Mail className="w-3.5 h-3.5" />
+                <Mail className="w-3.5 h-3.5 shrink-0" />
                 dogdate@netc.fr
               </a>
             </div>
 
-            <form onSubmit={handleCreateTicket} className="space-y-3">
-              <select
-                value={ticketCategory}
-                onChange={(e) => setTicketCategory(e.target.value)}
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
-              >
-                <option value="Compte & Profil">Compte & Profil</option>
-                <option value="Messagerie & Rencontres">Messagerie & Rencontres</option>
-                <option value="Parcs & Signalements">Parcs & Signalements</option>
-                <option value="Pet-Sitting">Pet-Sitting</option>
-              </select>
-              <input
-                type="text"
-                required
-                maxLength={160}
-                value={ticketSubject}
-                onChange={(e) => setTicketSubject(e.target.value)}
-                placeholder="Objet de votre demande"
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
-              />
-              <textarea
-                rows={3}
-                required
-                maxLength={2000}
-                value={ticketMessage}
-                onChange={(e) => setTicketMessage(e.target.value)}
-                placeholder="Expliquez-nous comment vous aider…"
-                className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
-              />
-              <button
-                type="submit"
-                disabled={saving}
-                className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-zinc-900 dark:border-zinc-700 bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <LifeBuoy className="w-4 h-4" />
-                Envoyer un ticket
-              </button>
-            </form>
-
-            {tickets.length > 0 && (
-              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
-                {tickets.map((t) => (
-                  <div
-                    key={t.id}
-                    className="p-3 rounded-xl bg-[#FAF9F7] dark:bg-zinc-800/70 text-xs space-y-1"
+            {isSimplified ? (
+              <div className="space-y-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                <p>
+                  En cas de question ou de blocage, vous pouvez nous écrire directement par e-mail à{' '}
+                  <a
+                    href="mailto:dogdate@netc.fr"
+                    className="font-semibold text-[#00897B] dark:text-[#4DB6AC] underline"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">
-                        {t.subject}
-                      </span>
-                      <span className="text-[#00897B] dark:text-[#4DB6AC] font-medium shrink-0">
-                        {t.status === 'open'
-                          ? 'Ouvert'
-                          : t.status === 'in_progress'
-                            ? 'En cours'
-                            : 'Résolu'}
-                      </span>
-                    </div>
-                    <p className="text-zinc-600 dark:text-zinc-300">{t.message}</p>
-                    {t.adminReply && (
-                      <p className="text-zinc-900 dark:text-zinc-100 font-medium pt-1 border-t border-zinc-200/70 dark:border-zinc-700">
-                        Réponse équipe : {t.adminReply}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                    dogdate@netc.fr
+                  </a>
+                  .
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Astuce : passez en « Mode Basique » ci-dessus à tout moment pour envoyer un ticket suivi ou demander la vérification de votre profil.
+                </p>
               </div>
+            ) : (
+              <>
+                <form onSubmit={handleCreateTicket} className="space-y-3">
+                  <select
+                    value={ticketCategory}
+                    onChange={(e) => setTicketCategory(e.target.value)}
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-xs bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100"
+                  >
+                    <option value="Compte & Profil">Compte & Profil</option>
+                    <option value="Messagerie & Rencontres">Messagerie & Rencontres</option>
+                    <option value="Parcs & Signalements">Parcs & Signalements</option>
+                    <option value="Pet-Sitting">Pet-Sitting</option>
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    maxLength={160}
+                    value={ticketSubject}
+                    onChange={(e) => setTicketSubject(e.target.value)}
+                    placeholder="Objet de votre demande"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
+                  />
+                  <textarea
+                    rows={3}
+                    required
+                    maxLength={2000}
+                    value={ticketMessage}
+                    onChange={(e) => setTicketMessage(e.target.value)}
+                    placeholder="Expliquez-nous comment vous aider…"
+                    className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-zinc-900 dark:border-zinc-700 bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <LifeBuoy className="w-4 h-4" />
+                    Envoyer un ticket
+                  </button>
+                </form>
+
+                {tickets.length > 0 && (
+                  <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-2.5">
+                    {tickets.map((t) => (
+                      <div
+                        key={t.id}
+                        className="p-3 rounded-xl bg-[#FAF9F7] dark:bg-zinc-800/70 text-xs space-y-1"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                            {t.subject}
+                          </span>
+                          <span className="text-[#00897B] dark:text-[#4DB6AC] font-medium shrink-0">
+                            {t.status === 'open'
+                              ? 'Ouvert'
+                              : t.status === 'in_progress'
+                                ? 'En cours'
+                                : 'Résolu'}
+                          </span>
+                        </div>
+                        <p className="text-zinc-600 dark:text-zinc-300">{t.message}</p>
+                        {t.adminReply && (
+                          <p className="text-zinc-900 dark:text-zinc-100 font-medium pt-1 border-t border-zinc-200/70 dark:border-zinc-700">
+                            Réponse équipe : {t.adminReply}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </section>
         </div>

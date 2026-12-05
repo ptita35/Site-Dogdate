@@ -267,10 +267,10 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
     <div className="space-y-4">
       <div>
         <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1">
-          Échanges instantanés · Synchronisés avec l’app mobile
+          Échanges privés en temps réel · Vos discussions avec vos matchs et membres
         </p>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100">
-          Messagerie en temps réel
+          Messagerie
         </h1>
       </div>
 
@@ -471,7 +471,7 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
 
               <form
                 onSubmit={handleSend}
-                className="p-4 border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center gap-3"
+                className="p-4 border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex flex-wrap sm:flex-nowrap items-center gap-3"
               >
                 <input
                   type="text"
@@ -479,14 +479,14 @@ export const MessagesView: React.FC<MessagesViewProps> = ({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Écrire un message…"
-                  className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm focus:outline-none focus:border-[#FF5A5F]"
+                  className="flex-1 min-w-[180px] min-h-[44px] px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-sm focus:outline-none focus:border-[#FF5A5F]"
                 />
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-4 h-4 shrink-0" />
                   Envoyer
                 </button>
               </form>

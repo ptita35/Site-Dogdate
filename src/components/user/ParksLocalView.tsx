@@ -58,6 +58,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
   myProfile,
 }) => {
   const [subTab, setSubTab] = useState<LocalTab>('checkins');
+  const [proximitySector, setProximitySector] = useState<string>('ALL');
   const [announcements, setAnnouncements] = useState<AdminAnnouncement[]>([]);
   const [checkins, setCheckins] = useState<ParkCheckin[]>([]);
   const [walks, setWalks] = useState<CollectiveWalk[]>([]);
@@ -333,6 +334,18 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
     }
   };
 
+  const mySector = myProfile?.sector || RENNES_SECTORS[0];
+  const matchesProximity = (sectorValue?: string) => {
+    if (proximitySector === 'ALL') return true;
+    if (proximitySector === 'NEAR_ME') return sectorValue === mySector;
+    return sectorValue === proximitySector;
+  };
+
+  const visibleCheckins = checkins.filter((c) => matchesProximity(c.sector));
+  const visibleWalks = walks.filter((w) => matchesProximity(w.sector));
+  const visibleReports = reports.filter((r) => matchesProximity(r.sector));
+  const visibleLostAlerts = lostAlerts.filter((a) => matchesProximity(a.sector));
+
   return (
     <div className="space-y-6">
       {errorMsg && (
@@ -364,7 +377,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
           <div>
             <p className="text-xs font-medium text-[#00897B] dark:text-[#4DB6AC] mb-1.5">
-              Vie locale canine · Rennes Métropole
+              Vie locale & rencontres · Rennes Métropole
             </p>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-100 mb-2">
               Parcs, balades collectives et vigilance terrain
@@ -375,51 +388,76 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl w-fit">
-            <button
-              type="button"
-              onClick={() => setSubTab('checkins')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'checkins'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              Parcs en direct ({checkins.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('walks')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'walks'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              Balades collectives ({walks.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('reports')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'reports'
-                  ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              Alertes terrain ({reports.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('lost')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                subTab === 'lost'
-                  ? 'bg-white dark:bg-zinc-900 text-[#FF5A5F] shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-              }`}
-            >
-              SOS Chien perdu ({lostAlerts.filter((a) => a.status === 'active').length})
-            </button>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl w-full sm:w-fit">
+              <button
+                type="button"
+                onClick={() => setSubTab('checkins')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  subTab === 'checkins'
+                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                Parcs en direct ({visibleCheckins.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('walks')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  subTab === 'walks'
+                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                Balades collectives ({visibleWalks.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('reports')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  subTab === 'reports'
+                    ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                Alertes terrain ({visibleReports.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('lost')}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  subTab === 'lost'
+                    ? 'bg-white dark:bg-zinc-900 text-[#FF5A5F] shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                SOS Chien perdu ({visibleLostAlerts.filter((a) => a.status === 'active').length})
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <label
+                htmlFor="parks-proximity-select"
+                className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 shrink-0"
+              >
+                À proximité :
+              </label>
+              <select
+                id="parks-proximity-select"
+                value={proximitySector}
+                onChange={(e) => setProximitySector(e.target.value)}
+                className="min-h-[40px] px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-[#FAF9F7] dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs font-medium"
+              >
+                <option value="ALL">Autour de moi : Tous les secteurs</option>
+                <option value="NEAR_ME">Autour de moi : Mon quartier ({mySector})</option>
+                {RENNES_SECTORS.map((s) => (
+                  <option key={s} value={s}>
+                    Secteur · {s}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -519,12 +557,12 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
               </div>
             </div>
 
-            {checkins.length === 0 ? (
+            {visibleCheckins.length === 0 ? (
               <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                Aucun check-in actif en ce moment. Soyez le premier à indiquer votre balade à Rennes !
+                Aucun check-in actif dans cette zone pour le moment. Soyez le premier à indiquer votre balade à Rennes !
               </div>
             ) : (
-              checkins.map((item) => {
+              visibleCheckins.map((item) => {
                 const isMine = item.uid === currentUid;
                 return (
                   <div
@@ -566,7 +604,7 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleCheckout(item.id)}
-                        className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer whitespace-nowrap self-start sm:self-center"
+                        className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer self-start sm:self-center"
                       >
                         Terminer ma présence
                       </button>
@@ -669,12 +707,12 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
           </form>
 
           <div className="lg:col-span-8 space-y-4">
-            {walks.length === 0 ? (
+            {visibleWalks.length === 0 ? (
               <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                Aucune balade collective planifiée pour l’instant. Créez le prochain rendez-vous rennais !
+                Aucune balade collective planifiée dans ce secteur pour l’instant. Créez le prochain rendez-vous rennais !
               </div>
             ) : (
-              walks.map((walk) => {
+              visibleWalks.map((walk) => {
                 const participants = walk.participants || [];
                 const joined = participants.includes(currentUid);
                 const full = participants.length >= (walk.maxParticipants || 10);
@@ -817,12 +855,12 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
           </form>
 
           <div className="lg:col-span-8 space-y-3">
-            {reports.length === 0 ? (
+            {visibleReports.length === 0 ? (
               <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                Aucun incident actif signalé dans les parcs rennais.
+                Aucun incident actif signalé dans cette zone.
               </div>
             ) : (
-              reports.map((rep) => {
+              visibleReports.map((rep) => {
                 const alreadyConfirmed = (rep.confirmedBy || []).includes(currentUid);
                 return (
                   <div
@@ -974,12 +1012,12 @@ export const ParksLocalView: React.FC<ParksLocalViewProps> = ({
           </form>
 
           <div className="lg:col-span-8 space-y-3">
-            {lostAlerts.length === 0 ? (
+            {visibleLostAlerts.length === 0 ? (
               <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                Aucune alerte chien perdu en cours sur Rennes Métropole.
+                Aucune alerte chien perdu en cours dans ce secteur.
               </div>
             ) : (
-              lostAlerts.map((alert) => (
+              visibleLostAlerts.map((alert) => (
                 <article
                   key={alert.id}
                   className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"

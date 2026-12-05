@@ -29,6 +29,7 @@ import {
   ArrowRight,
   LifeBuoy,
   Image as ImageIcon,
+  MessageCircle,
 } from 'lucide-react';
 import { useBrandLogo } from '../../contexts/LogoContext';
 import { BrandMark } from '../BrandLogo';
@@ -151,6 +152,13 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
   const [annPriority, setAnnPriority] = useState<'info' | 'important' | 'urgent'>(
     'info'
   );
+
+  // Assistant IA (annonces, support, messages privés) & Messagerie privée superviseur
+  const [aiDraftLoadingKey, setAiDraftLoadingKey] = useState<string | null>(null);
+  const [pmTargetUid, setPmTargetUid] = useState('');
+  const [pmContextReason, setPmContextReason] = useState('');
+  const [pmText, setPmText] = useState('');
+  const [pmSending, setPmSending] = useState(false);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -741,6 +749,99 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
     } catch (err) {
       logFirestoreError(err, OperationType.CREATE, 'admin_announcements');
       setErrorMsg(formatFirestoreErrorMessage(err, 'Impossible de publier cette annonce.'));
+    }
+  };
+
+  const handleGenerateAiDraft = async (
+    kind: 'support' | 'private_message' | 'announcement',
+    key: string,
+    context: Record<string, unknown>,
+    onSuccess: (res: { title?: string; draft: string }) => void
+  ) => {
+    setAiDraftLoadingKey(key);
+    setErrorMsg(null);
+    try {
+      const idToken = await firebaseUser.getIdToken();
+      const res = await fetch('/api/supervisor/ai-draft', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ kind, context }),
+      });
+
+      const payload = (await res.json()) as {
+        title?: string;
+        draft?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !payload.draft) {
+        throw new Error(payload.error || 'Impossible de générer une proposition IA.');
+      }
+
+      onSuccess({ title: payload.title, draft: payload.draft });
+      notify('Proposition IA prête — relisez et ajustez avant envoi.');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Erreur lors de la génération de la proposition IA.'
+      );
+    } finally {
+      setAiDraftLoadingKey(null);
+    }
+  };
+
+  const handleSendPrivateMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanText = pmText.trim();
+    if (!pmTargetUid || !cleanText) return;
+
+    setPmSending(true);
+    setErrorMsg(null);
+    try {
+      const targetUser = usersByUid[pmTargetUid];
+      const sortedIds = [firebaseUser.uid, pmTargetUid].sort();
+      const convId = `${sortedIds[0]}_${sortedIds[1]}`;
+      const now = new Date().toISOString();
+
+      await addDoc(collection(db, 'conversations', convId, 'messages'), {
+        senderId: firebaseUser.uid,
+        senderName: 'Équipe DogDate (Superviseur)',
+        text: cleanText.slice(0, 2000),
+        createdAt: now,
+      });
+
+      await setDoc(
+        doc(db, 'conversations', convId),
+        {
+          participants: sortedIds,
+          participantNames: {
+            [firebaseUser.uid]: 'Équipe DogDate (Superviseur)',
+            [pmTargetUid]: targetUser?.displayName || 'Membre DogDate',
+          },
+          lastMessage: cleanText.slice(0, 200),
+          lastSenderId: firebaseUser.uid,
+          updatedAt: now,
+          createdAt: now,
+        },
+        { merge: true }
+      );
+
+      setPmText('');
+      setPmContextReason('');
+      notify(
+        `Message privé envoyé à ${targetUser?.displayName || pmTargetUid}.`
+      );
+    } catch (err) {
+      logFirestoreError(err, OperationType.CREATE, 'conversations');
+      setErrorMsg(
+        formatFirestoreErrorMessage(err, 'Impossible d’envoyer ce message privé.')
+      );
+    } finally {
+      setPmSending(false);
     }
   };
 
@@ -1405,9 +1506,21 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
                       <button
                         type="button"
                         onClick={() => setInspectedMember(u)}
-                        className="px-3 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-800 cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold text-zinc-800 cursor-pointer"
                       >
                         Voir fiche
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPmTargetUid(u.uid);
+                          setTab('operations');
+                        }}
+                        className="px-3 py-1.5 rounded-xl border border-[#00897B]/30 bg-[#00897B]/5 hover:bg-[#00897B]/15 text-xs font-semibold text-[#00695C] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Message privé
                       </button>
 
                       <button
@@ -2180,6 +2293,9 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
               <h2 className="font-display text-lg font-bold text-zinc-900">
                 Publier une annonce officielle
               </h2>
+              <p className="text-xs text-zinc-500">
+                Diffusion visible dans le tableau de bord de tous les membres rennais.
+              </p>
               <input
                 type="text"
                 required
@@ -2200,19 +2316,48 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
                 <option value="urgent">Urgent</option>
               </select>
               <textarea
-                rows={3}
+                rows={4}
                 required
                 value={annMessage}
                 onChange={(e) => setAnnMessage(e.target.value)}
                 placeholder="Message visible par tous les membres DogDate…"
                 className="w-full p-3 rounded-xl border border-zinc-200 text-xs"
               />
-              <button
-                type="submit"
-                className="w-full min-h-[40px] px-4 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold cursor-pointer"
-              >
-                Diffuser l’annonce
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={aiDraftLoadingKey === 'announcement'}
+                  onClick={() =>
+                    void handleGenerateAiDraft(
+                      'announcement',
+                      'announcement',
+                      {
+                        objective:
+                          annTitle.trim() ||
+                          annMessage.trim() ||
+                          'Vie locale, respect des parcs et rencontres bienveillantes à Rennes',
+                        priority: annPriority,
+                      },
+                      (res) => {
+                        if (res.title) setAnnTitle(res.title);
+                        setAnnMessage(res.draft);
+                      }
+                    )
+                  }
+                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl border border-[#00897B]/30 bg-[#00897B]/10 hover:bg-[#00897B]/15 text-[#00695C] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  {aiDraftLoadingKey === 'announcement'
+                    ? 'Rédaction IA…'
+                    : 'Proposer une annonce IA'}
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 min-h-[40px] px-4 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Diffuser l’annonce
+                </button>
+              </div>
             </form>
 
             <div className="lg:col-span-7 space-y-3">
@@ -2264,6 +2409,112 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
                 ))
               )}
             </div>
+          </section>
+
+          {/* Envoi de message privé superviseur (avec aide à la rédaction IA) */}
+          <section className="bg-white border border-zinc-200 rounded-2xl p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold text-zinc-900 inline-flex items-center gap-2">
+                  <MessageCircle className="w-5 h-5 text-[#00897B]" />
+                  Envoyer un message privé à un membre
+                </h2>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Le message arrive directement dans la messagerie de l’utilisateur sélectionné (avec proposition de réponse IA).
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSendPrivateMessage} className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-zinc-700">
+                    Destinataire
+                  </span>
+                  <select
+                    required
+                    value={pmTargetUid}
+                    onChange={(e) => setPmTargetUid(e.target.value)}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-xs bg-white"
+                  >
+                    <option value="">Sélectionner un membre…</option>
+                    {usersList
+                      .filter((u) => u.uid !== firebaseUser.uid)
+                      .map((u) => (
+                        <option key={u.uid} value={u.uid}>
+                          {u.displayName || 'Membre'} · {u.sector || 'Rennes'} (
+                          {u.email || u.uid.slice(0, 6)})
+                        </option>
+                      ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-zinc-700">
+                    Contexte / motif pour l’assistant IA (optionnel)
+                  </span>
+                  <input
+                    type="text"
+                    value={pmContextReason}
+                    onChange={(e) => setPmContextReason(e.target.value)}
+                    placeholder="Ex. Bienvenue, rappel courtoisie parc, suivi signalement…"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-xs"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-zinc-700">
+                  Contenu du message privé
+                </span>
+                <textarea
+                  rows={3}
+                  required
+                  value={pmText}
+                  onChange={(e) => setPmText(e.target.value)}
+                  placeholder="Rédigez votre message ou cliquez sur « Proposer message IA »…"
+                  className="w-full p-3 rounded-xl border border-zinc-200 text-xs"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!pmTargetUid || aiDraftLoadingKey === 'private_message'}
+                  onClick={() => {
+                    const target = usersByUid[pmTargetUid];
+                    void handleGenerateAiDraft(
+                      'private_message',
+                      'private_message',
+                      {
+                        memberName: target?.displayName || 'Membre DogDate',
+                        sector: target?.sector || 'Rennes',
+                        reason:
+                          pmContextReason.trim() ||
+                          pmText.trim() ||
+                          'Prise de contact cordiale et accompagnement sur DogDate',
+                      },
+                      (res) => setPmText(res.draft)
+                    );
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border border-[#00897B]/30 bg-[#00897B]/10 hover:bg-[#00897B]/15 text-[#00695C] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  {aiDraftLoadingKey === 'private_message'
+                    ? 'Rédaction IA…'
+                    : 'Proposer message IA'}
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={!pmTargetUid || !pmText.trim() || pmSending}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-[#00897B] hover:bg-[#007569] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                  {pmSending ? 'Envoi en cours…' : 'Envoyer le message privé'}
+                </button>
+              </div>
+            </form>
           </section>
 
           {/* Tickets Support */}
@@ -2337,15 +2588,42 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
                           onClick={() =>
                             setTicketReplies((prev) => ({ ...prev, [t.id]: preset }))
                           }
-                          className="px-2.5 py-1 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-[11px] text-zinc-600 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-[11px] text-zinc-600 cursor-pointer text-left"
                         >
                           {preset}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        disabled={aiDraftLoadingKey === `ticket_${t.id}`}
+                        onClick={() =>
+                          void handleGenerateAiDraft(
+                            'support',
+                            `ticket_${t.id}`,
+                            {
+                              subject: t.subject,
+                              category: t.category,
+                              userName: ticketUser,
+                              userMessage: t.message,
+                            },
+                            (res) =>
+                              setTicketReplies((prev) => ({
+                                ...prev,
+                                [t.id]: res.draft,
+                              }))
+                          )
+                        }
+                        className="px-3 py-1.5 rounded-lg border border-[#00897B]/30 bg-[#00897B]/10 hover:bg-[#00897B]/15 text-[11px] font-semibold text-[#00695C] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                      >
+                        <Sparkles className="w-3 h-3 shrink-0" />
+                        {aiDraftLoadingKey === `ticket_${t.id}`
+                          ? 'Rédaction IA…'
+                          : 'Proposer réponse IA'}
+                      </button>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
+                      <textarea
+                        rows={2}
                         value={ticketReplies[t.id] ?? t.adminReply ?? ''}
                         onChange={(e) =>
                           setTicketReplies((prev) => ({
@@ -2354,23 +2632,25 @@ export const SupervisorConsole: React.FC<SupervisorConsoleProps> = ({
                           }))
                         }
                         placeholder="Réponse officielle à l’utilisateur…"
-                        className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-zinc-200 text-xs"
+                        className="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-zinc-200 text-xs"
                       />
-                      <button
-                        type="button"
-                        onClick={() => void handleReplyTicket(t, 'in_progress')}
-                        className="px-3.5 py-2 rounded-xl border border-zinc-200 text-xs font-semibold cursor-pointer whitespace-nowrap"
-                      >
-                        En cours
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleReplyTicket(t, 'resolved')}
-                        className="px-3.5 py-2 rounded-xl bg-[#00897B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        Répondre & résoudre
-                      </button>
+                      <div className="flex flex-wrap sm:flex-col gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void handleReplyTicket(t, 'in_progress')}
+                          className="px-3.5 py-2 rounded-xl border border-zinc-200 text-xs font-semibold cursor-pointer"
+                        >
+                          En cours
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleReplyTicket(t, 'resolved')}
+                          className="px-3.5 py-2 rounded-xl bg-[#00897B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          Répondre & résoudre
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

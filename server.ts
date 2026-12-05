@@ -276,6 +276,117 @@ async function startServer() {
     }
   });
 
+  app.post('/api/supervisor/ai-draft', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        res.status(401).json({ error: 'Authentification requise.' });
+        return;
+      }
+
+      const idToken = authHeader.slice('Bearer '.length).trim();
+      const claims = await verifyFirebaseBearerToken(idToken);
+
+      if (
+        !claims.email ||
+        claims.email.toLowerCase() !== ADMIN_EMAIL ||
+        claims.email_verified !== true
+      ) {
+        res.status(403).json({
+          error: 'Accès réservé au compte superviseur vérifié.',
+        });
+        return;
+      }
+
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        res.status(500).json({
+          error: 'Clé GEMINI_API_KEY absente sur le serveur.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as {
+        kind?: unknown;
+        context?: Record<string, unknown>;
+      };
+      const kind = body.kind;
+      if (kind !== 'support' && kind !== 'private_message' && kind !== 'announcement') {
+        res.status(400).json({
+          error: 'Type de suggestion invalide (support, private_message ou announcement).',
+        });
+        return;
+      }
+
+      const ctx = body.context && typeof body.context === 'object' ? body.context : {};
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      let prompt = '';
+      if (kind === 'support') {
+        const userName = typeof ctx.userName === 'string' ? ctx.userName.slice(0, 80) : 'Membre';
+        const category = typeof ctx.category === 'string' ? ctx.category.slice(0, 80) : 'Assistance';
+        const subject = typeof ctx.subject === 'string' ? ctx.subject.slice(0, 200) : '';
+        const message = typeof ctx.message === 'string' ? ctx.message.slice(0, 1500) : '';
+        const currentDraft = typeof ctx.currentDraft === 'string' ? ctx.currentDraft.slice(0, 800) : '';
+        prompt = `Rédige une réponse officielle claire, bienveillante et utile en français pour ce ticket support DogDate (Rennes Métropole) :\n- Membre : ${userName}\n- Catégorie : ${category}\n- Objet : ${subject}\n- Message du membre : ${message}\n${currentDraft ? `- Ébauche ou consigne du superviseur : ${currentDraft}\n` : ''}La réponse doit faire 2 à 5 phrases, rassurer l'utilisateur, proposer une solution concrète et rester sobre et professionnelle.`;
+      } else if (kind === 'private_message') {
+        const recipientName = typeof ctx.recipientName === 'string' ? ctx.recipientName.slice(0, 80) : 'Membre';
+        const recipientSector = typeof ctx.recipientSector === 'string' ? ctx.recipientSector.slice(0, 80) : 'Rennes Métropole';
+        const topic = typeof ctx.topic === 'string' ? ctx.topic.slice(0, 500) : 'Suivi communauté';
+        const currentDraft = typeof ctx.currentDraft === 'string' ? ctx.currentDraft.slice(0, 800) : '';
+        prompt = `Rédige un message privé direct envoyé par l'équipe de supervision DogDate à un membre :\n- Destinataire : ${recipientName} (${recipientSector})\n- Contexte / motif : ${topic}\n${currentDraft ? `- Brouillon ou indications : ${currentDraft}\n` : ''}Le message doit être poli, personnalisé, direct (2 à 4 phrases en français), prêt à être envoyé dans la messagerie de l'app.`;
+      } else {
+        const priority = typeof ctx.priority === 'string' ? ctx.priority.slice(0, 30) : 'info';
+        const titleHint = typeof ctx.title === 'string' ? ctx.title.slice(0, 140) : '';
+        const draftHint = typeof ctx.draft === 'string' ? ctx.draft.slice(0, 800) : '';
+        prompt = `Rédige un titre court et le texte d'une annonce officielle destinée à toute la communauté DogDate à Rennes Métropole :\n- Priorité : ${priority}\n- Idée de titre : ${titleHint || 'Nouveauté ou information communauté Rennes'}\n- Consignes / contexte : ${draftHint || 'Rappel convivial sur les rencontres bienveillantes, les balades et l’entraide entre membres'}\nProduis un titre accrocheur mais sobre (max 80 caractères) et un message clair en français (2 à 4 phrases).`;
+      }
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            "Tu es l'assistant rédactionnel du superviseur de DogDate (Rennes Métropole), une application de rencontres entre personnes partageant l'amour des animaux et d'entraide locale. Tu écris exclusivement en français naturel, chaleureux, respectueux et précis, sans jargon technique.",
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: {
+                type: Type.STRING,
+                description: "Titre court proposé (surtout utile pour les annonces officielles).",
+              },
+              draft: {
+                type: Type.STRING,
+                description: "Texte complet prêt à être relu et envoyé par le superviseur.",
+              },
+            },
+            required: ['draft'],
+          },
+        },
+      });
+
+      const rawText = (response.text ?? '{}').trim();
+      const parsed = JSON.parse(rawText) as { title?: string; draft?: string };
+      res.json({
+        title: typeof parsed.title === 'string' ? parsed.title.trim() : '',
+        draft: typeof parsed.draft === 'string' ? parsed.draft.trim() : '',
+        model: 'gemini-4-hydrogen',
+      });
+    } catch (error) {
+      console.error('Erreur suggestion IA superviseur:', error);
+      const message = error instanceof Error ? error.message : 'Erreur lors de la génération IA.';
+      res.status(500).json({ error: message });
+    }
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const vite = await createViteServer({

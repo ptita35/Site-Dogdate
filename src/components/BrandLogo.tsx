@@ -24,65 +24,59 @@ export const PresetLogoSvg: React.FC<{
     case 'heart-paw':
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#FF5A5F" />
+          <rect width="64" height="64" fill="#FF5A5F" />
           <path
-            d="M32 51.5S15.5 40.8 15.5 28.4C15.5 21.4 20.9 16.2 27 16.2c3.3 0 5 1.8 5 3.8 0-2 1.7-3.8 5-3.8 6.1 0 11.5 5.2 11.5 12.2C48.5 40.8 32 51.5 32 51.5z"
+            d="M32 54.5S13 42.5 13 27.8C13 19.8 19.3 13.8 26.3 13.8c3.8 0 5.7 2.1 5.7 4.4 0-2.3 1.9-4.4 5.7-4.4 7 0 13.3 6 13.3 14 0 14.7-19 26.7-19 26.7z"
             fill="#FFFFFF"
           />
-          <circle cx="26.5" cy="27.5" r="2.2" fill="#FF5A5F" />
-          <circle cx="32" cy="24.5" r="2.2" fill="#FF5A5F" />
-          <circle cx="37.5" cy="27.5" r="2.2" fill="#FF5A5F" />
-          <ellipse cx="32" cy="34.8" rx="4.8" ry="3.9" fill="#FF5A5F" />
+          <circle cx="25.5" cy="26.5" r="2.6" fill="#FF5A5F" />
+          <circle cx="32" cy="23" r="2.6" fill="#FF5A5F" />
+          <circle cx="38.5" cy="26.5" r="2.6" fill="#FF5A5F" />
+          <ellipse cx="32" cy="35" rx="5.5" ry="4.4" fill="#FF5A5F" />
         </svg>
       );
 
     case 'dog-badge':
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#FF5A5F" />
+          <rect width="64" height="64" fill="#FF5A5F" />
           <path
-            d="M19.5 18.5l6.5 7.5h12l6.5-7.5 3 13.5c0 8.5-6.6 15-15.5 15S16.5 40.5 16.5 32l3-13.5z"
+            d="M17 15l7.5 8.5h15L47 15l3.5 16c0 10-7.8 17.5-18.5 17.5S13.5 41 13.5 31L17 15z"
             fill="#FFFFFF"
           />
-          <circle cx="26.5" cy="33.5" r="2.3" fill="#18181B" />
-          <circle cx="37.5" cy="33.5" r="2.3" fill="#18181B" />
-          <path
-            d="M29 38.5h6l-3 3.5-3-3.5z"
-            fill="#FF5A5F"
-          />
-          <circle cx="32" cy="49.5" r="4" fill="#00897B" />
-          <circle cx="32" cy="49.5" r="1.6" fill="#FFFFFF" />
+          <circle cx="25.5" cy="32.5" r="2.7" fill="#18181B" />
+          <circle cx="38.5" cy="32.5" r="2.7" fill="#18181B" />
+          <path d="M28.5 38.5h7L32 42.5z" fill="#FF5A5F" />
+          <circle cx="32" cy="51.5" r="4.5" fill="#00897B" />
+          <circle cx="32" cy="51.5" r="1.8" fill="#FFFFFF" />
         </svg>
       );
 
     case 'rennes-duo':
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#00897B" />
-          <circle cx="24.5" cy="31.5" r="12.5" fill="#FF5A5F" />
-          <circle cx="39.5" cy="31.5" r="12.5" fill="#FFFFFF" fillOpacity="0.95" />
+          <rect width="64" height="64" fill="#00897B" />
+          <circle cx="23.5" cy="32" r="15" fill="#FF5A5F" />
+          <circle cx="40.5" cy="32" r="15" fill="#FFFFFF" fillOpacity="0.95" />
           <path
-            d="M32 23.8c2.2 2.2 3.5 4.9 3.5 7.7s-1.3 5.5-3.5 7.7c-2.2-2.2-3.5-4.9-3.5-7.7s1.3-5.5 3.5-7.7z"
+            d="M32 22.8c2.6 2.6 4.1 5.8 4.1 9.2s-1.5 6.6-4.1 9.2c-2.6-2.6-4.1-5.8-4.1-9.2s1.5-6.6 4.1-9.2z"
             fill="#FF9E9F"
           />
-          <circle cx="24" cy="31" r="2.5" fill="#FFFFFF" />
-          <circle cx="40" cy="31" r="2.5" fill="#00897B" />
+          <circle cx="23" cy="31.5" r="3" fill="#FFFFFF" />
+          <circle cx="41" cy="31.5" r="3" fill="#00897B" />
         </svg>
       );
 
     case 'bicolor-shield':
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#FF5A5F" />
+          <rect width="64" height="64" fill="#FF5A5F" />
+          <rect x="32" y="0" width="32" height="64" fill="#00897B" />
+          <circle cx="21" cy="22.5" r="4.3" fill="#FFFFFF" />
+          <circle cx="32" cy="16.5" r="4.3" fill="#FFFFFF" />
+          <circle cx="43" cy="22.5" r="4.3" fill="#FFFFFF" />
           <path
-            d="M32 0h16c8.8 0 16 7.2 16 16v32c0 8.8-7.2 16-16 16H32V0z"
-            fill="#00897B"
-          />
-          <circle cx="22.5" cy="24.5" r="3.6" fill="#FFFFFF" />
-          <circle cx="32" cy="19.5" r="3.6" fill="#FFFFFF" />
-          <circle cx="41.5" cy="24.5" r="3.6" fill="#FFFFFF" />
-          <path
-            d="M32 45.5c-5.8 0-10-4-10-8.6 0-3.2 2.4-6.4 6.2-7.8 2.4-.9 5.2-.9 7.6 0 3.8 1.4 6.2 4.6 6.2 7.8 0 4.6-4.2 8.6-10 8.6z"
+            d="M32 48c-6.8 0-11.8-4.7-11.8-10.2 0-3.8 2.8-7.5 7.3-9.2 2.8-1 6.2-1 9 0 4.5 1.7 7.3 5.4 7.3 9.2C43.8 43.3 38.8 48 32 48z"
             fill="#FFFFFF"
           />
         </svg>
@@ -91,13 +85,13 @@ export const PresetLogoSvg: React.FC<{
     case 'minimal-ink':
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#18181B" />
-          <circle cx="20.5" cy="25" r="3.8" fill="#FF5A5F" />
-          <circle cx="28" cy="18" r="3.8" fill="#FF5A5F" />
-          <circle cx="36" cy="18" r="3.8" fill="#FF5A5F" />
-          <circle cx="43.5" cy="25" r="3.8" fill="#FF5A5F" />
+          <rect width="64" height="64" fill="#18181B" />
+          <circle cx="18.5" cy="23.5" r="4.4" fill="#FF5A5F" />
+          <circle cx="27" cy="15.5" r="4.4" fill="#FF5A5F" />
+          <circle cx="37" cy="15.5" r="4.4" fill="#FF5A5F" />
+          <circle cx="45.5" cy="23.5" r="4.4" fill="#FF5A5F" />
           <path
-            d="M32 47.5s-10.5-6.2-10.5-12.8c0-3.5 2.7-6.2 6-6.2 2 0 3.7 1 4.5 2.5.8-1.5 2.5-2.5 4.5-2.5 3.3 0 6 2.7 6 6.2C42.5 41.3 32 47.5 32 47.5z"
+            d="M32 50s-12.5-7.4-12.5-15.2c0-4.2 3.2-7.4 7.1-7.4 2.4 0 4.4 1.2 5.4 3 1-1.8 3-3 5.4-3 3.9 0 7.1 3.2 7.1 7.4C44.5 42.6 32 50 32 50z"
             fill="#FF5A5F"
           />
         </svg>
@@ -107,13 +101,13 @@ export const PresetLogoSvg: React.FC<{
     default:
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#FF5A5F" />
-          <circle cx="19.5" cy="24.5" r="4" fill="#FFFFFF" />
-          <circle cx="27.5" cy="17.5" r="4" fill="#FFFFFF" />
-          <circle cx="36.5" cy="17.5" r="4" fill="#FFFFFF" />
-          <circle cx="44.5" cy="24.5" r="4" fill="#FFFFFF" />
+          <rect width="64" height="64" fill="#FF5A5F" />
+          <circle cx="17.5" cy="22.5" r="4.8" fill="#FFFFFF" />
+          <circle cx="26.5" cy="14.5" r="4.8" fill="#FFFFFF" />
+          <circle cx="37.5" cy="14.5" r="4.8" fill="#FFFFFF" />
+          <circle cx="46.5" cy="22.5" r="4.8" fill="#FFFFFF" />
           <path
-            d="M32 48.5S21 42 21 34.8c0-3.7 2.8-6.6 6.3-6.6 2.1 0 3.9 1.1 4.7 2.7.8-1.6 2.6-2.7 4.7-2.7 3.5 0 6.3 2.9 6.3 6.6C43 42 32 48.5 32 48.5z"
+            d="M32 52.5S18 44 18 35c0-4.6 3.5-8.2 7.9-8.2 2.7 0 4.9 1.4 6.1 3.4 1.2-2 3.4-3.4 6.1-3.4 4.4 0 7.9 3.6 7.9 8.2C46 44 32 52.5 32 52.5z"
             fill="#FFFFFF"
           />
         </svg>
